@@ -100,7 +100,18 @@ public class OrderServiceLinkTests
         var loyaltyRepo = new InMemoryLoyaltyRepository();
         var loyalty = new LoyaltyService(customers, loyaltyRepo, orders);
         var promotionService = new PromotionService(promotions);
-        var orderService = new OrderService(products, services, orders, promotionService, loyalty, customers, new InMemoryAppointmentRepository());
+        var commerceRepo = new InMemoryCommerceSettingsRepository();
+        commerceRepo.SetRetailOrderingOnlineAsync(true).GetAwaiter().GetResult();
+        var commerce = new CommerceSettingsService(commerceRepo);
+        var orderService = new OrderService(
+            products,
+            services,
+            orders,
+            promotionService,
+            loyalty,
+            customers,
+            new InMemoryAppointmentRepository(),
+            commerce);
 
         await orders.CreateAsync(new Order
         {

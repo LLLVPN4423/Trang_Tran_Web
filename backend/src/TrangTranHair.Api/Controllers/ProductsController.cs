@@ -4,12 +4,15 @@ using TrangTranHair.Application.DTOs;
 using TrangTranHair.Application.Exceptions;
 using TrangTranHair.Application.Interfaces;
 using TrangTranHair.Application.Mappings;
+using TrangTranHair.Application.Services;
 
 namespace TrangTranHair.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ProductsController(IProductRepository repository) : ControllerBase
+public class ProductsController(
+    IProductRepository repository,
+    ProductAdminService productAdmin) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProductResponse>>> GetAll(CancellationToken ct)
@@ -27,34 +30,26 @@ public class ProductsController(IProductRepository repository) : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = "PlatformAdmin")]
+    [Authorize(Policy = "Admin")]
     public async Task<ActionResult<ProductResponse>> Create([FromBody] CreateProductRequest request, CancellationToken ct)
     {
-        var product = request.ToEntity();
-        var created = await repository.CreateAsync(product, ct);
+        var created = await productAdmin.CreateAsync(User, request, ct);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created.ToResponse());
     }
 
     [HttpPut("{id}")]
-    [Authorize(Policy = "PlatformAdmin")]
+    [Authorize(Policy = "Admin")]
     public async Task<ActionResult<ProductResponse>> Update(string id, [FromBody] UpdateProductRequest request, CancellationToken ct)
     {
-        var product = await repository.GetByIdAsync(id, ct)
-            ?? throw new NotFoundException($"Product '{id}' not found.");
-
-        product.ApplyUpdate(request);
-        var updated = await repository.UpdateAsync(product, ct);
+        var updated = await productAdmin.UpdateAsync(User, id, request, ct);
         return Ok(updated.ToResponse());
     }
 
     [HttpDelete("{id}")]
-    [Authorize(Policy = "PlatformAdmin")]
+    [Authorize(Policy = "Admin")]
     public async Task<IActionResult> Delete(string id, CancellationToken ct)
     {
-        _ = await repository.GetByIdAsync(id, ct)
-            ?? throw new NotFoundException($"Product '{id}' not found.");
-
-        await repository.DeleteAsync(id, ct);
+        await productAdmin.DeleteAsync(User, id, ct);
         return NoContent();
     }
 }

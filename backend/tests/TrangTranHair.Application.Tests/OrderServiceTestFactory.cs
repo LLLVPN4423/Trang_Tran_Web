@@ -22,6 +22,9 @@ internal static class OrderServiceTestFactory
         var appointments = new InMemoryAppointmentRepository();
         var loyalty = new LoyaltyService(customers, loyaltyRepo, orders);
         var promotionService = new PromotionService(promotions);
+        var commerceRepo = new InMemoryCommerceSettingsRepository();
+        commerceRepo.SetRetailOrderingOnlineAsync(true).GetAwaiter().GetResult();
+        var commerce = new CommerceSettingsService(commerceRepo);
         var orderService = new OrderService(
             products,
             services,
@@ -29,7 +32,8 @@ internal static class OrderServiceTestFactory
             promotionService,
             loyalty,
             customers,
-            appointments);
+            appointments,
+            commerce);
 
         return (orderService, products, services, orders, customers, appointments);
     }

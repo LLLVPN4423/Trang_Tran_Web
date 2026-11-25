@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { seedAdminData } from '@/shared/api/endpoints'
 import { SalonAdminGrantPanel } from './SalonAdminGrantPanel'
+import { CommerceRetailToggle } from './CommerceRetailToggle'
 
 export function AdminToolsPanel() {
   const [open, setOpen] = useState(false)
@@ -37,6 +38,8 @@ export function AdminToolsPanel() {
           Chỉ quản trị hệ thống. Salon Admin không thấy mục này.
         </p>
       </div>
+
+      <CommerceRetailToggle />
 
       <SalonAdminGrantPanel />
 

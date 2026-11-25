@@ -10,6 +10,7 @@ import {
   computeRevenueBreakdown,
 } from '@/modules/admin/lib/salonRevenue'
 import { useAdminPoll } from './useAdminLiveRefresh'
+import { useRetailCommerce } from '@/shared/commerce/RetailCommerceProvider'
 
 export type AdminNotificationItem = {
   id: string
@@ -21,6 +22,7 @@ export type AdminNotificationItem = {
 }
 
 export function useAdminNotifications() {
+  const { retailOrderingOnline } = useRetailCommerce()
   const [items, setItems] = useState<AdminNotificationItem[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -30,7 +32,7 @@ export function useAdminNotifications() {
       const [appointments, serviceInvoices, retailOrders, healthRes] = await Promise.all([
         fetchAppointments(undefined, { live: true }),
         fetchServiceInvoices({ live: true }),
-        fetchOrders({ kind: 'Retail', live: true }),
+        retailOrderingOnline ? fetchOrders({ kind: 'Retail', live: true }) : Promise.resolve([]),
         apiClient.get<{ persistence?: { mode?: string; detail?: string } }>('/api/health').catch(() => null),
       ])
 
@@ -69,7 +71,7 @@ export function useAdminNotifications() {
         })
       }
 
-      if (rev.pendingRetail > 0) {
+      if (retailOrderingOnline && rev.pendingRetail > 0) {
         const pendingRetail = rev.pendingRetail
         next.push({
           id: 'pending-retail',
@@ -98,7 +100,7 @@ export function useAdminNotifications() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [retailOrderingOnline])
 
   useEffect(() => {
     void load()

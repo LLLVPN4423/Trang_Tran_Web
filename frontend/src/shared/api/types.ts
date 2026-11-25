@@ -538,6 +538,14 @@ export interface SiteContentResponse {
 
 export type UpdateSiteContentRequest = SiteContentResponse
 
+export interface CommerceSettingsResponse {
+  retailOrderingOnline: boolean
+}
+
+export interface UpdateCommerceSettingsRequest {
+  retailOrderingOnline: boolean
+}
+
 export function resolveServicePrice(service: ServiceResponse, hairSize: HairSize): number {
   if (service.basePrice != null) return service.basePrice
   if (service.priceBySize?.[hairSize] != null) return service.priceBySize[hairSize]

@@ -6,6 +6,7 @@ import { ApiErrorState } from '@/shared/components/ApiErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { PAYMENT_METHOD_LABELS, normalizePaymentMethod } from '@/shared/lib/orderLabels'
 import { useAuth } from '@/shared/auth/AuthProvider'
+import { useRetailCommerce } from '@/shared/commerce/RetailCommerceProvider'
 import { AdminButton, AdminPanelHeader, adminInputClass } from './AdminFormUi'
 import { type RevenuePreset, rangeForPreset } from '@/modules/admin/lib/vnDate'
 
@@ -30,6 +31,8 @@ function exportRevenueCsv(summary: RevenueSummaryResponse): string {
 
 export function RevenueAdminPanel() {
   const { adminRole } = useAuth()
+  const { retailOrderingOnline } = useRetailCommerce()
+  const showRetailInReport = retailOrderingOnline || adminRole === 'platform'
   const canExportCsv = adminRole === 'platform'
   const [preset, setPreset] = useState<RevenuePreset>('7d')
   const [customFrom, setCustomFrom] = useState('')
@@ -126,9 +129,14 @@ export function RevenueAdminPanel() {
       {summary && !loading && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Tổng thu" value={formatVnd(summary.current.total)} />
+            <Stat
+              label={showRetailInReport ? 'Tổng thu' : 'Tổng thu (dịch vụ)'}
+              value={formatVnd(showRetailInReport ? summary.current.total : summary.current.totalService)}
+            />
             <Stat label="Dịch vụ (HD)" value={formatVnd(summary.current.totalService)} />
-            <Stat label="Sản phẩm (DH)" value={formatVnd(summary.current.totalRetail)} />
+            {showRetailInReport && (
+              <Stat label="Sản phẩm (DH)" value={formatVnd(summary.current.totalRetail)} />
+            )}
             <Stat
               label="So với kỳ trước"
               value={

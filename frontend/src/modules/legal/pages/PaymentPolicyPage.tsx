@@ -1,15 +1,18 @@
 import { Link } from 'react-router-dom'
-import { businessInfo, getLegalPageByPath, transactionPolicy } from '@/shared/config/legal'
+import { businessInfo, getLegalPageByPath } from '@/shared/config/legal'
+import { useCommerceLegalPolicy } from '@/shared/legal/useCommerceLegalPolicy'
 import { LegalFieldView } from '../components/LegalFieldView'
 import { PendingPolicyNote, PolicyPageLayout, PolicySection } from '../components/PolicyPageLayout'
 
 const meta = getLegalPageByPath('/chinh-sach-thanh-toan')!
 
 export function PaymentPolicyPage() {
+  const { policy } = useCommerceLegalPolicy()
+
   return (
     <PolicyPageLayout meta={meta}>
       <PolicySection title="1. Phương thức được hỗ trợ">
-        <LegalFieldView label="Phương thức" field={transactionPolicy.acceptedPaymentMethods} />
+        <LegalFieldView label="Phương thức" field={policy.acceptedPaymentMethods} />
         <p>
           SePay (nếu còn trong hệ thống kỹ thuật) <strong className="font-medium text-ink">không</strong> phải kênh xác
           minh thanh toán đang vận hành cho khách.
@@ -30,7 +33,7 @@ export function PaymentPolicyPage() {
       </PolicySection>
 
       <PolicySection title="3. Xác minh thủ công">
-        <LegalFieldView label="Cách xác minh" field={transactionPolicy.paymentVerificationMethod} />
+        <LegalFieldView label="Cách xác minh" field={policy.paymentVerificationMethod} />
         <p>
           Trạng thái Paid trên website phản ánh việc nhân viên đã ghi nhận khớp sao kê — không phải xác nhận tức thời từ
           ngân hàng qua website.
@@ -39,7 +42,7 @@ export function PaymentPolicyPage() {
 
       <PolicySection title="4. Sự cố chuyển khoản">
         <PendingPolicyNote topic="Sai nội dung / thiếu tiền / thừa tiền / chuyển trùng" />
-        <LegalFieldView label="Hướng xử lý sự cố" field={transactionPolicy.misTransferHandling} />
+        <LegalFieldView label="Hướng xử lý sự cố" field={policy.misTransferHandling} />
         <p>
           Nếu đơn lâu chưa chuyển Paid sau khi đã chuyển khoản, hãy giữ biên lai và liên hệ kèm mã đơn / PaymentCode.
         </p>
@@ -48,7 +51,7 @@ export function PaymentPolicyPage() {
       </PolicySection>
 
       <PolicySection title="5. Hoàn tiền liên quan thanh toán">
-        <LegalFieldView label="Hoàn tiền sản phẩm" field={transactionPolicy.productRefundConditions} />
+        <LegalFieldView label="Hoàn tiền sản phẩm" field={policy.productRefundConditions} />
         <p>
           Chi tiết đổi trả:{' '}
           <Link to="/chinh-sach-giao-hang-doi-tra" className="text-gold-700 hover:text-gold-300">

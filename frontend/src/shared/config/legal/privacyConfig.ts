@@ -26,32 +26,34 @@ export const privacyConfig = {
   } satisfies LegalField<string>,
 
   dataControllerDisplayName: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Trần Xuân Trang',
+    status: 'CONFIRMED',
     purpose: 'Tên chủ thể xử lý dữ liệu công bố (thường là tên HKD đăng ký).',
     usedBy: ['/chinh-sach-bao-mat'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   retentionOrders: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Đơn hàng/chứng từ (nếu có): tối đa 05 năm từ khi hoàn tất giao dịch, phục vụ kế toán và khiếu nại.',
+    status: 'CONFIRMED',
     purpose: 'Thời hạn lưu đơn hàng / chứng từ giao dịch.',
     usedBy: ['/chinh-sach-bao-mat'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   retentionAppointments: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Yêu cầu và lịch hẹn: tối đa 02 năm kể từ ngày thực hiện hoặc hủy.',
+    status: 'CONFIRMED',
     purpose: 'Thời hạn lưu yêu cầu / lịch hẹn.',
     usedBy: ['/chinh-sach-bao-mat'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   retentionAccounts: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Tài khoản khách: trong thời gian còn sử dụng; không hoạt động 03 năm có thể xử lý theo yêu cầu xóa/quy trình nội bộ.',
+    status: 'CONFIRMED',
     purpose: 'Thời hạn lưu hồ sơ tài khoản khách.',
     usedBy: ['/chinh-sach-bao-mat'],
     customerFacing: true,
@@ -117,16 +119,16 @@ export const privacyConfig = {
   } satisfies LegalField<string>,
 
   otherProcessors: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Không dùng đối tác vận chuyển online hay email marketing hàng loạt ngoài nhà cung cấp hạ tầng đã liệt kê.',
+    status: 'CONFIRMED',
     purpose: 'Đơn vị vận chuyển, email, chat, analytics hoặc nhà cung cấp khác (nếu có).',
     usedBy: ['/chinh-sach-bao-mat'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   marketingCommunicationsPlanned: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Không gửi SMS/email marketing hàng loạt qua website; liên hệ chủ yếu do khách chủ động.',
+    status: 'CONFIRMED',
     purpose: 'Có gửi marketing SMS/Zalo/email hay không (mặc định kỹ thuật: chưa triển khai).',
     usedBy: ['/chinh-sach-bao-mat', 'future-consent'],
     customerFacing: false,

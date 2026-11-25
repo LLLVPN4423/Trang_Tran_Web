@@ -14,48 +14,49 @@ export const businessInfo = {
   } satisfies LegalField<string>,
 
   registeredBusinessName: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Trần Xuân Trang',
+    status: 'CONFIRMED',
     purpose: 'Tên hộ kinh doanh đúng theo giấy đăng ký.',
     usedBy: ['/thong-tin-ho-kinh-doanh', '/dieu-khoan-giao-dich', '/lien-he-khieu-nai'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   taxCode: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: '2200718440',
+    status: 'CONFIRMED',
     purpose: 'Mã số thuế (nếu công bố theo yêu cầu pháp lý / quyết định chủ sở hữu).',
     usedBy: ['/thong-tin-ho-kinh-doanh'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   registrationNumber: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: '59A8011045',
+    status: 'CONFIRMED',
     purpose: 'Số đăng ký hộ kinh doanh.',
     usedBy: ['/thong-tin-ho-kinh-doanh'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   registrationDate: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: '15/12/2025',
+    status: 'CONFIRMED',
     purpose: 'Ngày đăng ký hộ kinh doanh.',
     usedBy: ['/thong-tin-ho-kinh-doanh'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   registeredAddress: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      '381/51B đường Nguyễn Huệ, khóm 2, phường 9, thành phố Sóc Trăng, tỉnh Sóc Trăng',
+    status: 'CONFIRMED',
     purpose: 'Địa chỉ đăng ký kinh doanh trên giấy phép.',
     usedBy: ['/thong-tin-ho-kinh-doanh', '/chinh-sach-bao-mat'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   operatingAddress: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: '19 LK2, khu dân cư Tuấn Lan, phường 6, Hùng Vương, TP. Sóc Trăng',
+    status: 'CONFIRMED',
     purpose:
       'Địa điểm salon thực tế nếu khác địa chỉ đăng ký. Không tự điền từ bản SEO công khai cho đến khi chủ sở hữu xác nhận.',
     usedBy: ['/thong-tin-ho-kinh-doanh', '/chinh-sach-giao-hang-doi-tra', '/lien-he-khieu-nai'],
@@ -63,48 +64,50 @@ export const businessInfo = {
   } satisfies LegalField<string>,
 
   officialPhone: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: '0986 586 058',
+    status: 'CONFIRMED',
     purpose: 'Số điện thoại liên hệ chính thức cho chính sách / khiếu nại.',
     usedBy: ['/thong-tin-ho-kinh-doanh', '/lien-he-khieu-nai', '/chinh-sach-thanh-toan'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   supportPhone: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: '0986 586 058',
+    status: 'CONFIRMED',
     purpose: 'Số hỗ trợ khách hàng (nếu khác số chính thức).',
     usedBy: ['/lien-he-khieu-nai', '/chinh-sach-thanh-toan'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   businessEmail: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'trangtrang.060708@gmail.com',
+    status: 'CONFIRMED',
     purpose: 'Email doanh nghiệp công bố.',
     usedBy: ['/thong-tin-ho-kinh-doanh', '/lien-he-khieu-nai', '/chinh-sach-bao-mat'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   complaintContact: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Điện thoại 0986 586 058 · Zalo https://zalo.me/0986586058 · Email trangtrang.060708@gmail.com',
+    status: 'CONFIRMED',
     purpose: 'Kênh tiếp nhận khiếu nại (SĐT / email / Zalo chính thức).',
     usedBy: ['/lien-he-khieu-nai', '/dieu-khoan-giao-dich'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   privacyRequestContact: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Điện thoại 0986 586 058 · Zalo https://zalo.me/0986586058 · Email trangtrang.060708@gmail.com · hoặc Tài khoản → Quyền riêng tư trên website.',
+    status: 'CONFIRMED',
     purpose: 'Kênh tiếp nhận yêu cầu quyền dữ liệu cá nhân.',
     usedBy: ['/chinh-sach-bao-mat', '/lien-he-khieu-nai'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   supportHours: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: '8:30 – 20:30 (Thứ Hai – Chủ Nhật)',
+    status: 'CONFIRMED',
     purpose: 'Giờ hỗ trợ khách hàng / phản hồi khiếu nại.',
     usedBy: ['/lien-he-khieu-nai', '/thong-tin-ho-kinh-doanh'],
     customerFacing: true,
@@ -120,7 +123,7 @@ export const businessInfo = {
 
   businessActivitySummary: {
     value:
-      'Cung cấp dịch vụ làm tóc tại salon và bán sản phẩm chăm sóc tóc qua website (đặt hàng online).',
+      'Cung cấp dịch vụ làm tóc tại salon; đặt lịch dịch vụ qua website. Giới thiệu sản phẩm chăm sóc tóc salon đang dùng — không đặt mua sản phẩm trực tuyến trên website.',
     status: 'CONFIRMED',
     purpose: 'Mô tả hoạt động trên website (không thay thế ngành nghề đăng ký HKD).',
     usedBy: ['/thong-tin-ho-kinh-doanh', '/dieu-khoan-giao-dich'],

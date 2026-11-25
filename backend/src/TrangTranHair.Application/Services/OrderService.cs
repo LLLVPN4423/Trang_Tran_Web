@@ -14,7 +14,8 @@ public sealed partial class OrderService(
     IPromotionService promotionService,
     ILoyaltyService loyaltyService,
     ICustomerRepository customerRepository,
-    IAppointmentRepository appointmentRepository) : IOrderService
+    IAppointmentRepository appointmentRepository,
+    ICommerceSettingsService commerceSettings) : IOrderService
 {
     public const int StockReservationMinutes = 15;
     public const int CodStockReservationMinutes = 48 * 60;
@@ -24,6 +25,9 @@ public sealed partial class OrderService(
 
     public async Task<OrderResponse> CreateOrderAsync(CreateOrderRequest request, CancellationToken cancellationToken = default)
     {
+        if (!await commerceSettings.IsRetailOrderingOnlineAsync(cancellationToken))
+            throw new ValidationException("retail", "Đặt mua sản phẩm trực tuyến đang tắt. Liên hệ salon hoặc mua tại tiệm.");
+
         await ReleaseExpiredPendingReservationsAsync(cancellationToken);
 
         ValidateRequest(request);

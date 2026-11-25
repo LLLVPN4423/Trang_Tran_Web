@@ -1,17 +1,20 @@
 import { Link } from 'react-router-dom'
 import { businessInfo, getLegalPageByPath } from '@/shared/config/legal'
+import { useCommerceLegalPolicy } from '@/shared/legal/useCommerceLegalPolicy'
 import { LegalFieldView } from '../components/LegalFieldView'
 import { PolicyPageLayout, PolicySection } from '../components/PolicyPageLayout'
 
 const meta = getLegalPageByPath('/thong-tin-ho-kinh-doanh')!
 
 export function BusinessInfoPage() {
+  const { businessActivitySummary, policy } = useCommerceLegalPolicy()
+
   return (
     <PolicyPageLayout meta={meta}>
       <PolicySection title="1. Người vận hành website">
         <LegalFieldView label="Họ tên chủ sở hữu (đã xác nhận)" field={businessInfo.ownerName} />
         <p className="text-sm text-ink-subtle">
-          Đây là tên chủ sở hữu cung cấp cho dự án website. Không suy đoán đây là tên hộ kinh doanh trên giấy đăng ký.
+          Họ tên chủ hộ trùng với tên hộ kinh doanh đăng ký theo giấy chứng nhận đã công bố ở mục 2.
         </p>
       </PolicySection>
 
@@ -32,7 +35,8 @@ export function BusinessInfoPage() {
       </PolicySection>
 
       <PolicySection title="4. Ngành nghề / hoạt động trên website">
-        <LegalFieldView label="Mô tả" field={businessInfo.businessActivitySummary} />
+        <LegalFieldView label="Mô tả" field={businessActivitySummary} />
+        <LegalFieldView label="TMĐT / đặt mua SP online" field={policy.ecommerceNotificationStatus} />
         <p className="text-sm text-ink-subtle">
           Mô tả trên dựa trên chức năng website hiện có; ngành nghề đăng ký chính thức cần khớp giấy HKD khi chủ sở hữu
           bổ sung.

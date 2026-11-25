@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '@/shared/auth/AuthProvider'
 import { SALON_PUBLIC } from '@/shared/lib/salonPublicInfo'
+import { useRetailShowcase } from '@/shared/commerce/RetailCommerceProvider'
 import { useCartStore } from '@/shared/store/cartStore'
 import { selectCartItemCount } from '@/shared/store/cartSelectors'
 import { useServiceCartStore } from '@/shared/store/serviceCartStore'
@@ -17,12 +18,11 @@ export interface SidebarNavItem {
   guestOnly?: boolean
 }
 
-const MAIN_NAV: SidebarNavItem[] = [
+const MAIN_NAV_BASE: SidebarNavItem[] = [
   { to: '/', label: 'Trang chủ', end: true },
   { to: '/catalog', label: 'Bảng giá dịch vụ' },
   { to: '/appointment', label: 'Đặt lịch dịch vụ' },
-  { to: '/shop', label: 'Mua sản phẩm' },
-  { to: '/booking', label: 'Thanh toán' },
+  { to: '/shop', label: 'Sản phẩm salon' },
   { to: '/account', label: 'Tài khoản', guestOnly: false },
   { to: '/account/loyalty', label: 'Tích điểm' },
 ]
@@ -34,7 +34,7 @@ const ADMIN_NAV: SidebarNavItem[] = [
   { to: '/admin/revenue', label: 'Doanh thu', adminOnly: true },
   { to: '/admin/appointments', label: 'Lịch hẹn', adminOnly: true },
   { to: '/admin/services', label: 'Dịch vụ', adminOnly: true, platformOnly: true },
-  { to: '/admin/products', label: 'Sản phẩm', adminOnly: true, platformOnly: true },
+  { to: '/admin/products', label: 'Sản phẩm', adminOnly: true },
   { to: '/admin/site-content', label: 'Nội dung & liên hệ', adminOnly: true, platformOnly: true },
   { to: '/admin/promotions', label: 'Khuyến mãi', adminOnly: true, platformOnly: true },
   { to: '/admin/customers', label: 'Khách hàng', adminOnly: true },
@@ -50,8 +50,18 @@ export function AppSidebar({ variant = 'customer', onNavigate }: Props) {
   const { user, isAdmin, adminRole, logout } = useAuth()
   const itemCount = useCartStore(selectCartItemCount)
   const serviceCount = useServiceCartStore(selectServiceCartCount)
+  const { retailOrderingOnline, showcase } = useRetailShowcase()
 
-  const items = variant === 'admin' ? ADMIN_NAV : MAIN_NAV
+  const mainNav = !showcase
+    ? [...MAIN_NAV_BASE.slice(0, 4), { to: '/booking', label: 'Thanh toán' }, ...MAIN_NAV_BASE.slice(4)]
+    : MAIN_NAV_BASE
+
+  const adminNav = ADMIN_NAV.filter((item) => {
+    if (item.to === '/admin/orders' && adminRole === 'salon' && !retailOrderingOnline) return false
+    return true
+  })
+
+  const items = variant === 'admin' ? adminNav : mainNav
 
   return (
     <aside className="flex h-full flex-col border-r border-edge/80 bg-section/95 p-5 sm:p-6">

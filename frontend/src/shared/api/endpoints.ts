@@ -32,6 +32,8 @@ import type {
   ShippingZoneOption,
   SiteContentResponse,
   UpdateSiteContentRequest,
+  CommerceSettingsResponse,
+  UpdateCommerceSettingsRequest,
   LookbookAspect,
   CreatePrivacyRequestRequest,
   PrivacyRequestCustomerResponse,
@@ -274,6 +276,18 @@ export async function fetchSiteContent(): Promise<SiteContentResponse> {
 export async function updateSiteContent(request: UpdateSiteContentRequest): Promise<SiteContentResponse> {
   const { data } = await apiClient.put<SiteContentResponse>('/api/site-content', request)
   return normalizeSiteContent(data)
+}
+
+export async function fetchCommerceSettings(): Promise<CommerceSettingsResponse> {
+  const { data } = await apiClient.get<CommerceSettingsResponse>('/api/commerce-settings')
+  return { retailOrderingOnline: Boolean(data.retailOrderingOnline) }
+}
+
+export async function updateCommerceSettings(
+  request: UpdateCommerceSettingsRequest,
+): Promise<CommerceSettingsResponse> {
+  const { data } = await apiClient.put<CommerceSettingsResponse>('/api/commerce-settings', request)
+  return { retailOrderingOnline: Boolean(data.retailOrderingOnline) }
 }
 
 function normalizeSiteContent(content: SiteContentResponse): SiteContentResponse {

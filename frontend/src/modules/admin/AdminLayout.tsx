@@ -18,6 +18,7 @@ import { formatVnd } from '@/shared/api/types'
 import { AdminNotificationBell } from './components/AdminNotificationBell'
 import { AdminLiveBadge } from './components/AdminLiveBadge'
 import { useAdminPoll } from './hooks/useAdminLiveRefresh'
+import { useRetailCommerce } from '@/shared/commerce/RetailCommerceProvider'
 
 const TITLES: Record<string, string> = {
   '/admin': 'Tổng quan',
@@ -105,7 +106,9 @@ export function AdminLayout() {
 export function AdminOverview() {
   const location = useLocation()
   const { adminRole } = useAuth()
+  const { retailOrderingOnline } = useRetailCommerce()
   const forbidden = (location.state as { adminForbidden?: boolean } | null)?.adminForbidden
+  const showSalonRetail = retailOrderingOnline || adminRole === 'platform'
 
   const [stats, setStats] = useState({
     pendingRetail: 0,
@@ -129,9 +132,11 @@ export function AdminOverview() {
 
     if (isFirst || showSpinner) setError(null)
 
+    const includeRetail = retailOrderingOnline || adminRole === 'platform'
+
     try {
       const [retailOrders, serviceInvoices, appointments, customers] = await Promise.all([
-        fetchOrders({ kind: 'Retail', live: !showSpinner }),
+        includeRetail ? fetchOrders({ kind: 'Retail', live: !showSpinner }) : Promise.resolve([]),
         fetchServiceInvoices({ live: !showSpinner }),
         fetchAppointments(undefined, { live: !showSpinner }),
         fetchAllCustomers(),
@@ -139,12 +144,13 @@ export function AdminOverview() {
       const rev = finalizeBreakdown(
         computeRevenueBreakdown(retailOrders ?? [], serviceInvoices ?? []),
       )
+      const revenueTodayTotal = includeRetail ? rev.totalPaidToday : rev.servicePaidToday
       setStats({
         pendingRetail: rev.pendingRetail,
         pendingServiceInvoices: rev.pendingService,
         pendingAppointments: (appointments ?? []).filter((a) => a.status === 'Pending').length,
         customers: (customers ?? []).length,
-        revenueTodayTotal: rev.totalPaidToday,
+        revenueTodayTotal,
         revenueTodayService: rev.servicePaidToday,
         revenueTodayRetail: rev.retailPaidToday,
       })
@@ -157,7 +163,7 @@ export function AdminOverview() {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [])
+  }, [adminRole, retailOrderingOnline])
 
   useEffect(() => {
     void loadStats(true)
@@ -173,8 +179,8 @@ export function AdminOverview() {
     <div className="space-y-8">
       {forbidden && (
         <p className="rounded-sm border border-edge bg-elevated/40 px-4 py-3 text-sm text-ink-muted">
-          Mục đó chỉ dành cho Platform Admin. Salon Admin vẫn dùng lịch hẹn, hóa đơn và doanh thu bình
-          thường.
+          Đơn sản phẩm chỉ hiển thị khi Platform Admin bật bán TMĐT online. Salon Admin vẫn quản lý lịch hẹn,
+          hóa đơn dịch vụ và sản phẩm giới thiệu (ảnh/mô tả).
         </p>
       )}
       <AdminLiveBadge
@@ -189,11 +195,19 @@ export function AdminOverview() {
           value={loading ? '…' : String(stats.pendingServiceInvoices)}
           href="/admin/service-invoices"
         />
-        <StatCard label="Đơn SP chờ TT" value={loading ? '…' : String(stats.pendingRetail)} href="/admin/orders" />
+        {showSalonRetail && (
+          <StatCard label="Đơn SP chờ TT" value={loading ? '…' : String(stats.pendingRetail)} href="/admin/orders" />
+        )}
         <StatCard label="Lịch chờ duyệt" value={loading ? '…' : String(stats.pendingAppointments)} href="/admin/appointments" />
         <StatCard label="Thu dịch vụ hôm nay" value={loading ? '…' : formatVnd(stats.revenueTodayService)} href="/admin/service-invoices" />
-        <StatCard label="Thu bán SP hôm nay" value={loading ? '…' : formatVnd(stats.revenueTodayRetail)} href="/admin/orders" />
-        <StatCard label="Tổng thu hôm nay" value={loading ? '…' : formatVnd(stats.revenueTodayTotal)} href="/admin/revenue" />
+        {showSalonRetail && (
+          <StatCard label="Thu bán SP hôm nay" value={loading ? '…' : formatVnd(stats.revenueTodayRetail)} href="/admin/orders" />
+        )}
+        <StatCard
+          label={showSalonRetail ? 'Tổng thu hôm nay' : 'Thu dịch vụ hôm nay (tổng)'}
+          value={loading ? '…' : formatVnd(stats.revenueTodayTotal)}
+          href="/admin/revenue"
+        />
       </div>
 
       <p className="text-sm text-ink-subtle">
@@ -206,13 +220,31 @@ export function AdminOverview() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
-          { to: '/admin/orders', label: 'Theo dõi đơn hàng', desc: 'Xem chi tiết, xác nhận thanh toán CK' },
+          ...(showSalonRetail
+            ? [
+                {
+                  to: '/admin/orders',
+                  label: 'Theo dõi đơn hàng',
+                  desc: 'Xem chi tiết, xác nhận thanh toán CK',
+                },
+              ]
+            : []),
           { to: '/admin/service-invoices', label: 'Hóa đơn dịch vụ', desc: 'Tạo bill sau khi làm tóc — CK hoặc tiền mặt' },
           { to: '/admin/appointments', label: 'Lịch hẹn', desc: 'Duyệt yêu cầu đặt lịch từ website' },
-          { to: '/admin/services', label: 'Quản lý dịch vụ', desc: 'Thêm/sửa bảng giá, bật/tắt dịch vụ' },
-          { to: '/admin/products', label: 'Sản phẩm retail', desc: 'Moroccanoil — giá, tồn kho, ảnh' },
-          { to: '/admin/site-content', label: 'Nội dung & liên hệ', desc: 'SĐT, địa chỉ, Facebook, Portfolio — tab đầu tiên trên điện thoại' },
-          { to: '/admin/promotions', label: 'Khuyến mãi', desc: 'Tạo/sửa mã giảm giá' },
+          ...(adminRole === 'platform'
+            ? [
+                { to: '/admin/services', label: 'Quản lý dịch vụ', desc: 'Thêm/sửa bảng giá, bật/tắt dịch vụ' },
+                { to: '/admin/site-content', label: 'Nội dung & liên hệ', desc: 'SĐT, địa chỉ, Facebook, Portfolio — tab đầu tiên trên điện thoại' },
+                { to: '/admin/promotions', label: 'Khuyến mãi', desc: 'Tạo/sửa mã giảm giá' },
+              ]
+            : []),
+          {
+            to: '/admin/products',
+            label: retailOrderingOnline ? 'Sản phẩm retail' : 'Sản phẩm salon',
+            desc: retailOrderingOnline
+              ? 'Moroccanoil — giá, tồn kho, ảnh'
+              : 'Ảnh & mô tả giới thiệu — không giá khi TMĐT tắt',
+          },
           { to: '/admin/customers', label: 'Khách hàng', desc: 'Điểm tích lũy, điều chỉnh thủ công' },
           {
             to: '/admin/privacy-requests',

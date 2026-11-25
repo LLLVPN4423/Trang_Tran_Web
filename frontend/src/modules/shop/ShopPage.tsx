@@ -5,8 +5,9 @@ import { ApiErrorState } from '@/shared/components/ApiErrorState'
 import { ProductCard } from '@/modules/catalog/components/ProductCard'
 import { useCatalogData } from '@/modules/catalog/hooks/useCatalogData'
 import { Link } from 'react-router-dom'
-import { useCartStore } from '@/shared/store/cartStore'
-import { selectCartItemCount } from '@/shared/store/cartSelectors'
+import { RETAIL_SHOWCASE_NOTICE } from '@/shared/config/retailOnline'
+import { SALON_PUBLIC } from '@/shared/lib/salonPublicInfo'
+import { useRetailShowcase } from '@/shared/commerce/RetailCommerceProvider'
 
 export function ShopPage() {
   return (
@@ -17,35 +18,44 @@ export function ShopPage() {
 }
 
 function ShopContent() {
+  const { showcase, loading: commerceLoading } = useRetailShowcase()
   const { data, error, loading, reload } = useCatalogData()
-  const itemCount = useCartStore(selectCartItemCount)
   const products = data?.products ?? []
 
   return (
     <PageLayout>
       <div className="section-inner px-5 py-12 sm:px-8 sm:py-16">
         <p className="section-eyebrow">Moroccanoil</p>
-        <h1 className="section-title">Mua sản phẩm online</h1>
+        <h1 className="section-title">
+          {showcase && !commerceLoading ? 'Sản phẩm salon đang sử dụng' : 'Mua sản phẩm Moroccanoil'}
+        </h1>
         <p className="section-body mt-4 max-w-2xl">
-          Dầu gội, dưỡng tóc Moroccanoil — chọn sản phẩm, thanh toán chuyển khoản hoặc COD.{' '}
+          {showcase ? (
+            <>
+              {RETAIL_SHOWCASE_NOTICE}{' '}
+              <a href={SALON_PUBLIC.zalo} className="text-gold-700 hover:text-gold-300">
+                Zalo {SALON_PUBLIC.phoneDisplay}
+              </a>
+              .
+            </>
+          ) : (
+            <>
+              Chọn sản phẩm, thêm vào giỏ và thanh toán tại{' '}
+              <Link to="/booking" className="text-gold-700 hover:text-gold-300">
+                trang thanh toán
+              </Link>
+              .
+            </>
+          )}{' '}
           <Link to="/catalog" className="text-gold-700 hover:text-gold-300">
-            Xem bảng giá dịch vụ
+            Bảng giá dịch vụ
           </Link>
           {' · '}
-          Dịch vụ salon{' '}
           <Link to="/appointment" className="text-gold-700 hover:text-gold-300">
-            đặt lịch dịch vụ
+            Đặt lịch dịch vụ
           </Link>
           .
         </p>
-
-        {itemCount > 0 && (
-          <div className="mt-6">
-            <Link to="/booking" className="btn-gold inline-block px-6 py-3 text-xs uppercase tracking-widest">
-              Thanh toán ({itemCount}) →
-            </Link>
-          </div>
-        )}
 
         {loading && <LoadingState label="Đang tải sản phẩm..." />}
         {error && !loading && <ApiErrorState message={error} onRetry={reload} />}

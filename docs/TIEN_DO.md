@@ -1,6 +1,6 @@
 # Tiến độ & ngữ cảnh — Trang Tran Hair Web
 
-**Cập nhật:** 2026-11-04  
+**Cập nhật:** 2026-11-25 (TMĐT toggle + RBAC sản phẩm admin)  
 **Rule:** mỗi lần thêm/xóa/sửa code → cập nhật file này (`.cursor/rules/update-tien-do.mdc`).  
 **Dùng file này** khi mở agent/chat mới — đọc trước transcript Cursor (nếu cần chi tiết).
 
@@ -15,13 +15,14 @@
 | Hạng mục | Trạng thái |
 |----------|-----------|
 | Web khách + đặt lịch + shop + admin | Đang chạy production |
+| TMĐT sản phẩm (Platform toggle) | API + FE runtime; mặc định **tắt** (showcase) |
 | Thanh toán shop (ops) | VietQR + **staff xác nhận tay**; **không** dùng SePay làm verifier |
 | Gallery video-first + swipe mobile | Đã deploy |
 | SEO / GSC | Sitemap đã gửi; `/` `/catalog` `/appointment` đã index; `/shop` đã request index (2026-11-04) |
 | Trang `/khu-vuc` | Có URL + sitemap; **ẩn menu** khách |
 | **Security & Legal audit (docs-only)** | **Xong báo cáo** — `docs/audit/*` — **chờ duyệt remediation** (chưa sửa code) |
 | **Master readiness planning (docs-only)** | **Xong** — `docs/planning/*` (2026-11-04) — **chờ owner duyệt trước khi implement** |
-| **Phase 1 Legal system** | **1A–1D đã lên production** — PR #1 merge `80263a2`; Pages Git + Cloud Run API; smoke **40/40** |
+| **Phase 1 Legal system** | **1A–1D production**; **HKD công bố** 2026-11-25 (MST, GCN, 2 địa chỉ trên 5 trang pháp lý) |
 | Auto-deploy / TIEN_DO rules | `.cursor/rules/*` |
 | Disk NTFS / root `package.json` | Đôi khi lỗi đọc — build từ `frontend/` |
 
@@ -50,6 +51,11 @@
 - [x] **Phase 1D audit 2026-11-04:** `PHASE_1D_AUDIT_REPORT.md` — Profile PASS/PARTIAL; privacy-request workflow MISSING
 - [x] **Phase 1D implement 2026-11-04:** WP1–WP5 + WP7; WP6 accessToken audit-only; reports `PHASE_1D_IMPLEMENTATION/TEST/PRIVACY_RIGHTS` + `PHASE_1D_WP6_ACCESSTOKEN_AUDIT`
 - [x] **Phase 1A–1D production 2026-11-04:** merge PR #1 → `main` (`80263a2`); Cloud Run privacy API **401**/not 404; Pages production legal + Privacy Center; smoke **40/40**
+- [x] **HKD owner input 2026-11-25:** `businessInfo` + `dataControllerDisplayName` — 5 trang pháp lý
+- [x] **Liên hệ pháp lý 2026-11-25:** SĐT/Zalo/giờ 8:30–20:30 trong `businessInfo` — HKD, khiếu nại, thanh toán, bảo mật
+- [x] **Shop showcase 2026-11-25:** không giỏ/checkout SP khi TMĐT tắt; email + transaction/privacy legal fill; deploy Pages
+- [x] **TMĐT + admin RBAC 2026-11-25:** `commerce-settings` API; Platform toggle `/admin/tools`; Salon quản lý SP showcase (không giá/đơn); bật TMĐT → retail như cũ
+- [x] **TMĐT polish 2026-11-25:** Shop/booking/legal theo runtime; `useRetailShowcase`; Salon ẩn doanh thu SP; API chặn Salon đơn retail khi tắt; toggle xóa giỏ
 
 ---
 
@@ -59,7 +65,7 @@
 
 1. **Owner UAT trên production** (legal pages, register disclosure, Account → Quyền riêng tư, Admin privacy) — rồi mới duyệt Phase 1E.
 2. Thêm GitHub secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` (Actions Pages workflow đang fail; Git integration vẫn deploy được).
-3. Điền `OWNER_INPUT_REPORT.md` / checklist HKD + chính sách giao-hủy-hoàn + liên hệ khiếu nại/DSR; retention trước khi anonymize.
+3. Duyệt công bố pháp lý cuối + luật sư (`legalBasesReview`) — **HKD, liên hệ, email, shop showcase, điều khoản dịch vụ/SP đã điền 2026-11-25**.
 4. **Duyệt remediation** bảo mật theo `docs/audit/*` / backlog — tách khỏi Phase 1 legal.
 5. Xác nhận giữ endpoint SePay nhưng **không** bật làm verifier live.
 6. Duyệt kế hoạch tổng `MASTER_READINESS_PLAN.md` nếu chưa.

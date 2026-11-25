@@ -7,8 +7,8 @@ import type { LegalField } from './types'
 export const transactionPolicy = {
   acceptedPaymentMethods: {
     value:
-      'Chuyển khoản ngân hàng qua VietQR (BankTransfer) và thanh toán khi nhận / tại salon (COD) theo lựa chọn trên trang thanh toán.',
-    status: 'VERIFIED_FROM_CODE',
+      'Dịch vụ salon: thanh toán tại tiệm (tiền mặt/chuyển khoản theo thỏa thuận). Sản phẩm: mua tại salon hoặc liên hệ Zalo/điện thoại — website không có thanh toán sản phẩm trực tuyến.',
+    status: 'CONFIRMED',
     purpose: 'Phương thức thanh toán đang có trong checkout.',
     usedBy: ['/chinh-sach-thanh-toan', '/dieu-khoan-giao-dich'],
     customerFacing: true,
@@ -33,16 +33,16 @@ export const transactionPolicy = {
   } satisfies LegalField<string>,
 
   fulfillmentMethods: {
-    value: 'Nhận tại salon (Pickup) hoặc giao hàng (Delivery) — theo lựa chọn lúc đặt hàng sản phẩm.',
-    status: 'VERIFIED_FROM_CODE',
+    value: 'Sản phẩm: nhận tại salon hoặc theo thỏa thuận qua kênh liên hệ. Dịch vụ: thực hiện tại địa điểm salon sau khi lịch được xác nhận.',
+    status: 'CONFIRMED',
     purpose: 'Phương thức fulfillment trong mã nguồn.',
     usedBy: ['/chinh-sach-giao-hang-doi-tra', '/dieu-khoan-giao-dich'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   shippingFeesPolicyText: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Không áp dụng giao hàng sản phẩm qua website (không đặt mua trực tuyến).',
+    status: 'CONFIRMED',
     purpose:
       'Phí giao hàng chính thức công bố trong chính sách. (Hệ thống checkout có bảng phí kỹ thuật — không tự đưa vào văn bản pháp lý trước khi owner xác nhận.)',
     usedBy: ['/chinh-sach-giao-hang-doi-tra'],
@@ -50,80 +50,88 @@ export const transactionPolicy = {
   } satisfies LegalField<string>,
 
   deliveryTimeEstimates: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Không áp dụng — website không giao sản phẩm.',
+    status: 'CONFIRMED',
     purpose: 'Thời gian giao hàng dự kiến theo khu vực.',
     usedBy: ['/chinh-sach-giao-hang-doi-tra'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   productReturnConditions: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Sản phẩm lỗi hoặc sai so với thỏa thuận khi mua tại salon: báo trong 07 ngày, nguyên seal/chưa qua sử dụng; đổi hoặc hoàn theo thỏa thuận tại điểm bán.',
+    status: 'CONFIRMED',
     purpose: 'Điều kiện đổi/trả sản phẩm.',
     usedBy: ['/chinh-sach-giao-hang-doi-tra', '/dieu-khoan-giao-dich'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   productRefundConditions: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Hoàn tiền sản phẩm (nếu có) qua chuyển khoản trong 07 ngày làm việc sau khi salon đồng ý; chỉ áp dụng mua tại salon/kênh liên hệ chính thức.',
+    status: 'CONFIRMED',
     purpose: 'Điều kiện hoàn tiền sản phẩm.',
     usedBy: ['/chinh-sach-giao-hang-doi-tra', '/chinh-sach-thanh-toan'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   productCancelConditions: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value: 'Không có hủy đơn sản phẩm trên website. Giao dịch sản phẩm tại salon thỏa thuận trực tiếp trước khi thanh toán.',
+    status: 'CONFIRMED',
     purpose: 'Hủy đơn hàng sản phẩm trước/sau thanh toán.',
     usedBy: ['/chinh-sach-giao-hang-doi-tra', '/dieu-khoan-giao-dich'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   serviceCancelConditions: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Hủy hoặc đổi lịch: báo trước ít nhất 24 giờ qua Zalo/điện thoại. Yêu cầu trên website là đặt lịch chờ xác nhận — salon liên hệ trước khi ghi nhận chính thức.',
+    status: 'CONFIRMED',
     purpose: 'Hủy / đổi lịch dịch vụ salon.',
     usedBy: ['/chinh-sach-giao-hang-doi-tra', '/dieu-khoan-giao-dich'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   serviceRefundConditions: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Dịch vụ đã thực hiện không hoàn tiền; chỉnh sửa kỹ thuật (nếu có) theo thỏa thuận tại salon.',
+    status: 'CONFIRMED',
     purpose: 'Hoàn tiền / bồi hoàn dịch vụ salon (nếu có).',
     usedBy: ['/chinh-sach-giao-hang-doi-tra'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   lateArrivalPolicy: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Đến muộn quá 15 phút so với giờ đã thỏa thuận: salon có thể rút ngắn dịch vụ hoặc đổi ca tùy chỗ trống.',
+    status: 'CONFIRMED',
     purpose: 'Quy định đến muộn khi đã xác nhận lịch.',
     usedBy: ['/chinh-sach-giao-hang-doi-tra'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   misTransferHandling: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Liên hệ 0986 586 058, Zalo hoặc email trangtrang.060708@gmail.com trong 48 giờ, kèm biên lai và mã đơn (nếu có). Salon đối chiếu sao kê; xử lý trong 07 ngày làm việc. Áp dụng đơn cũ đã tạo trước khi ngừng đặt mua SP trên web.',
+    status: 'CONFIRMED',
     purpose: 'Xử lý sai nội dung CK / thiếu-thừa tiền / chuyển trùng.',
     usedBy: ['/chinh-sach-thanh-toan'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   complaintResponseTime: {
-    value: null,
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Trong giờ 8:30–20:30 (T2–CN): phản hồi ban đầu trong 24–48 giờ; hoàn tất tùy mức độ, tối đa 07 ngày làm việc.',
+    status: 'CONFIRMED',
     purpose: 'Thời gian phản hồi khiếu nại mục tiêu.',
     usedBy: ['/lien-he-khieu-nai'],
     customerFacing: true,
   } satisfies LegalField<string>,
 
   ecommerceNotificationStatus: {
-    value: 'Chủ sở hữu xác nhận: chưa hoàn tất thông báo hoạt động thương mại điện tử (nếu thuộc diện).',
-    status: 'OWNER_INPUT_REQUIRED',
+    value:
+      'Website không có chức năng đặt mua sản phẩm trực tuyến (chỉ giới thiệu sản phẩm + đặt lịch dịch vụ). Chưa nộp thông báo TMĐT kiểu bán hàng online; nếu bật lại checkout sản phẩm cần thủ tục theo quy định.',
+    status: 'CONFIRMED',
     purpose: 'Trạng thái thủ tục thông báo TMĐT — cập nhật khi đã nộp.',
     usedBy: ['LEGAL_REVIEW_REQUIRED.md', '/thong-tin-ho-kinh-doanh'],
     customerFacing: false,

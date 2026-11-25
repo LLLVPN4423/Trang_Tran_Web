@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useRetailShowcase } from '@/shared/commerce/RetailCommerceProvider'
 import { useCartStore } from '@/shared/store/cartStore'
 import { selectCartItemCount } from '@/shared/store/cartSelectors'
 import { useServiceCartStore } from '@/shared/store/serviceCartStore'
@@ -14,6 +15,7 @@ export function SiteHeader({ onMenuClick, showMenuButton = true }: Props) {
   const itemCount = useCartStore(selectCartItemCount)
   const serviceCount = useServiceCartStore(selectServiceCartCount)
   const { user, customerProfile } = useAuth()
+  const { showcase } = useRetailShowcase()
 
   return (
     <header className="site-header sticky top-0 z-50 border-b border-edge/70 bg-canvas/90 backdrop-blur-md">
@@ -55,16 +57,18 @@ export function SiteHeader({ onMenuClick, showMenuButton = true }: Props) {
             )}
           </Link>
           <Link to="/shop" className="text-ink-subtle transition hover:text-gold-300">
-            Moroccanoil
+            Sản phẩm
           </Link>
-          <Link to="/booking" className="relative text-ink-subtle transition hover:text-gold-300">
-            Thanh toán
-            {itemCount > 0 && (
-              <span className="absolute -right-4 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[10px] font-medium text-canvas">
-                {itemCount}
-              </span>
-            )}
-          </Link>
+          {!showcase && (
+            <Link to="/booking" className="relative text-ink-subtle transition hover:text-gold-300">
+              Thanh toán
+              {itemCount > 0 && (
+                <span className="absolute -right-4 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[10px] font-medium text-canvas">
+                  {itemCount}
+                </span>
+              )}
+            </Link>
+          )}
           <Link to={user ? '/account' : '/login'} className="text-ink-subtle transition hover:text-gold-300">
             {user ? 'Tài khoản' : 'Đăng nhập'}
           </Link>
@@ -77,7 +81,9 @@ export function SiteHeader({ onMenuClick, showMenuButton = true }: Props) {
             </Link>
           )}
           <HeaderQuickLink to="/appointment" label="Lịch" count={serviceCount} />
-          <HeaderQuickLink to="/booking" label="Giỏ" count={itemCount} />
+          {!showcase && (
+            <HeaderQuickLink to="/booking" label="Giỏ" count={itemCount} />
+          )}
         </div>
       </div>
     </header>

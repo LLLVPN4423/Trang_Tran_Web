@@ -60,6 +60,10 @@ public sealed class GlobalExceptionMiddleware(
                 (int)HttpStatusCode.NotFound,
                 notFound.Message,
                 null),
+            ForbiddenException forbidden => (
+                (int)HttpStatusCode.Forbidden,
+                forbidden.Message,
+                null),
             UnauthorizedAccessException => (
                 (int)HttpStatusCode.Unauthorized,
                 "Unauthorized access.",

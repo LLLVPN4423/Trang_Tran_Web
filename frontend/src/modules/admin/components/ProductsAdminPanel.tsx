@@ -19,6 +19,8 @@ import {
 } from '@/shared/lib/productMedia'
 import { ApiErrorState } from '@/shared/components/ApiErrorState'
 import { LoadingState } from '@/shared/components/LoadingState'
+import { useAuth } from '@/shared/auth/AuthProvider'
+import { useRetailCommerce } from '@/shared/commerce/RetailCommerceProvider'
 import {
   AdminButton,
   AdminField,
@@ -31,6 +33,11 @@ import {
 type FormMode = { type: 'create' } | { type: 'edit'; product: ProductResponse }
 
 export function ProductsAdminPanel() {
+  const { adminRole } = useAuth()
+  const { retailOrderingOnline } = useRetailCommerce()
+  const isPlatform = adminRole === 'platform'
+  const retailFields = isPlatform || retailOrderingOnline
+
   const [products, setProducts] = useState<ProductResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -64,6 +71,7 @@ export function ProductsAdminPanel() {
   }
 
   const handleDelete = async (id: string, name: string) => {
+    if (!isPlatform) return
     if (!confirm(`Xóa sản phẩm "${name}"?`)) return
     try {
       await deleteProduct(id)
@@ -86,12 +94,15 @@ export function ProductsAdminPanel() {
         galleryUrls = [uploaded, ...galleryUrls.filter((u) => u !== uploaded)].slice(0, MAX_PRODUCT_GALLERY)
       }
 
+      const price = retailFields ? Number(form.get('price')) : 0
+      const stock = retailFields ? Number(form.get('stock')) : 0
+
       const payload = {
         name: String(form.get('name')).trim(),
         brand: String(form.get('brand')).trim(),
         description: String(form.get('description')).trim() || null,
-        price: Number(form.get('price')),
-        stock: Number(form.get('stock')),
+        price,
+        stock,
         imageUrl: galleryUrls[0] ?? null,
         galleryUrls,
         videoUrl: String(form.get('videoUrl')).trim() || null,
@@ -137,6 +148,13 @@ export function ProductsAdminPanel() {
         }
       />
 
+      {!retailFields && (
+        <p className="rounded-sm border border-edge bg-elevated/30 px-4 py-3 text-sm text-ink-muted">
+          TMĐT đang <strong>tắt</strong> — Salon chỉ cập nhật ảnh, mô tả và bật hiển thị (khách liên hệ Zalo). Giá/tồn
+          và đơn shop chỉ khi Platform bật bán online.
+        </p>
+      )}
+
       <p className="text-sm text-ink-subtle">
         Ảnh &amp; video trên <strong className="text-ink-muted">Google Drive</strong>: up file → Chia sẻ &quot;Bất kỳ ai có
         link&quot; → dán link vào form (tối đa {MAX_PRODUCT_GALLERY} ảnh). {GOOGLE_DRIVE_SHARE_HINT}
@@ -164,7 +182,15 @@ export function ProductsAdminPanel() {
                 <div className="min-w-0 flex-1">
                   <p className="font-serif text-lg text-ink-secondary">{p.name}</p>
                   <p className="text-sm text-ink-subtle">
-                    {p.brand} · {formatVnd(p.price)} · Tồn {p.stock}
+                    {p.brand}
+                    {retailFields ? (
+                      <>
+                        {' '}
+                        · {formatVnd(p.price)} · Tồn {p.stock}
+                      </>
+                    ) : (
+                      ' · chỉ giới thiệu (Zalo)'
+                    )}
                   </p>
                   <p className="mt-1 text-xs text-ink-subtle">
                     {gallery.length} ảnh{p.videoUrl ? ' · có video' : ''}
@@ -184,9 +210,15 @@ export function ProductsAdminPanel() {
                 <button type="button" onClick={() => toggleActive(p)} className="text-xs uppercase tracking-wider hover:text-gold-300">
                   {p.isActive ? 'Tắt' : 'Bật'}
                 </button>
-                <button type="button" onClick={() => handleDelete(p.id, p.name)} className="text-xs uppercase tracking-wider text-danger/70 hover:text-danger">
-                  Xóa
-                </button>
+                {isPlatform && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(p.id, p.name)}
+                    className="text-xs uppercase tracking-wider text-danger/70 hover:text-danger"
+                  >
+                    Xóa
+                  </button>
+                )}
               </div>
             </article>
           )
@@ -209,14 +241,30 @@ export function ProductsAdminPanel() {
             <AdminField label="Mô tả">
               <textarea name="description" rows={3} defaultValue={formMode.type === 'edit' ? formMode.product.description ?? '' : ''} className={adminInputClass} />
             </AdminField>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <AdminField label="Giá (VND) *">
-                <input name="price" type="number" min={0} required defaultValue={formMode.type === 'edit' ? formMode.product.price : ''} className={adminInputClass} />
-              </AdminField>
-              <AdminField label="Tồn kho *">
-                <input name="stock" type="number" min={0} required defaultValue={formMode.type === 'edit' ? formMode.product.stock : 10} className={adminInputClass} />
-              </AdminField>
-            </div>
+            {retailFields && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <AdminField label="Giá (VND) *">
+                  <input
+                    name="price"
+                    type="number"
+                    min={0}
+                    required
+                    defaultValue={formMode.type === 'edit' ? formMode.product.price : ''}
+                    className={adminInputClass}
+                  />
+                </AdminField>
+                <AdminField label="Tồn kho *">
+                  <input
+                    name="stock"
+                    type="number"
+                    min={0}
+                    required
+                    defaultValue={formMode.type === 'edit' ? formMode.product.stock : 10}
+                    className={adminInputClass}
+                  />
+                </AdminField>
+              </div>
+            )}
             <AdminField label={`Gallery ảnh — Google Drive (tối đa ${MAX_PRODUCT_GALLERY}, mỗi dòng 1 link)`}>
               <textarea
                 name="galleryUrls"

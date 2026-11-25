@@ -75,6 +75,14 @@ public static class EntityMapper
         service.UpdatedAt = DateTime.UtcNow;
     }
 
+    public static Product ToEntityShowcase(this CreateProductRequest request)
+    {
+        var entity = request.ToEntity();
+        entity.Price = 0;
+        entity.Stock = 0;
+        return entity;
+    }
+
     public static Product ToEntity(this CreateProductRequest request)
     {
         var gallery = ProductMediaHelper.NormalizeGallery(request.ImageUrl, request.GalleryUrls);
@@ -100,6 +108,19 @@ public static class EntityMapper
         product.Brand = request.Brand.Trim();
         product.Price = request.Price;
         product.Stock = request.Stock;
+        product.ImageUrl = gallery.FirstOrDefault();
+        product.GalleryUrls = gallery;
+        product.VideoUrl = ProductMediaHelper.NormalizeVideoUrl(request.VideoUrl);
+        product.IsActive = request.IsActive;
+        product.UpdatedAt = DateTime.UtcNow;
+    }
+
+    public static void ApplyShowcaseUpdate(this Product product, UpdateProductRequest request)
+    {
+        var gallery = ProductMediaHelper.NormalizeGallery(request.ImageUrl, request.GalleryUrls);
+        product.Name = request.Name.Trim();
+        product.Description = request.Description?.Trim();
+        product.Brand = request.Brand.Trim();
         product.ImageUrl = gallery.FirstOrDefault();
         product.GalleryUrls = gallery;
         product.VideoUrl = ProductMediaHelper.NormalizeVideoUrl(request.VideoUrl);

@@ -19,8 +19,12 @@ import { useAuth } from '@/shared/auth/AuthProvider'
 
 import { useOrderPolling } from './hooks/useOrderPolling'
 
+import { RETAIL_SHOWCASE_NOTICE } from '@/shared/config/retailOnline'
+import { useRetailShowcase } from '@/shared/commerce/RetailCommerceProvider'
+import { Link } from 'react-router-dom'
 import { useCartStore } from '@/shared/store/cartStore'
 import { selectCartItemCount } from '@/shared/store/cartSelectors'
+import { SALON_PUBLIC } from '@/shared/lib/salonPublicInfo'
 
 import type { OrderResponse } from '@/shared/api/types'
 
@@ -69,6 +73,7 @@ function BookingContent() {
   })
 
   const productCount = useCartStore(selectCartItemCount)
+  const { showcase, retailOrderingOnline } = useRetailShowcase()
 
   const { refreshProfile } = useAuth()
 
@@ -146,9 +151,13 @@ function BookingContent() {
 
       <div className="mx-auto max-w-3xl px-6 py-16">
 
-        <p className="text-xs uppercase tracking-[0.35em] text-gold-700">Mua sản phẩm</p>
+        <p className="text-xs uppercase tracking-[0.35em] text-gold-700">
+          {retailOrderingOnline ? 'Mua sản phẩm' : 'Sản phẩm salon'}
+        </p>
 
-        <h1 className="mt-3 font-serif text-4xl text-ink">Đặt hàng Moroccanoil</h1>
+        <h1 className="mt-3 font-serif text-4xl text-ink">
+          {showcase ? 'Liên hệ / đơn đang xử lý' : 'Đặt hàng Moroccanoil'}
+        </h1>
 
         <p className="mt-2 text-sm text-ink-subtle">
           Dịch vụ salon —{' '}
@@ -183,16 +192,29 @@ function BookingContent() {
 
 
 
-        {!activeOrder && (
-
-          <div className="mt-10 space-y-12">
-
-            <CartSummary />
-
-            {productCount > 0 && <CheckoutForm onSuccess={handleOrderPlaced} />}
-
+        {!activeOrder && showcase && (
+          <div className="mt-10 space-y-4 text-sm text-ink-muted">
+            <p>{RETAIL_SHOWCASE_NOTICE}</p>
+            <p>
+              Nếu bạn có đơn hàng cũ đang chờ thanh toán, trang này vẫn hiển thị khi hệ thống lưu phiên đơn. Đơn mới
+              không thể tạo trên website.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/shop" className="btn-editorial px-5 py-2.5">
+                Xem sản phẩm salon
+              </Link>
+              <a href={SALON_PUBLIC.zalo} className="btn-gold px-5 py-2.5">
+                Zalo {SALON_PUBLIC.phoneDisplay}
+              </a>
+            </div>
           </div>
+        )}
 
+        {!activeOrder && !showcase && (
+          <div className="mt-10 space-y-12">
+            <CartSummary />
+            {productCount > 0 && <CheckoutForm onSuccess={handleOrderPlaced} />}
+          </div>
         )}
 
       </div>

@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/shared/auth/AuthProvider'
+import { RetailCommerceProvider } from '@/shared/commerce/RetailCommerceProvider'
 import { PortfolioPage } from '@/modules/portfolio'
 import { CatalogPage } from '@/modules/catalog'
 import { ShopPage } from '@/modules/shop'
@@ -26,6 +27,7 @@ import { lazyWithRetry } from '@/shared/utils/lazyWithRetry'
 import { MobileSalonCtaBar } from '@/shared/components/MobileSalonCtaBar'
 import { SalonLocalSeo } from '@/shared/components/SalonLocalSeo'
 import { PlatformAdminRoute } from '@/modules/admin/components/PlatformAdminRoute'
+import { RetailOrdersAdminRoute } from '@/modules/admin/components/RetailOrdersAdminRoute'
 
 const AdminLayout = lazyWithRetry(() =>
   import('@/modules/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })),
@@ -86,6 +88,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <RetailCommerceProvider>
         <SalonLocalSeo />
         <MobileSalonCtaBar />
         <Routes>
@@ -131,7 +134,14 @@ export function App() {
             }
           >
             <Route index element={<AdminOverview />} />
-            <Route path="orders" element={<OrdersAdminPanel />} />
+            <Route
+              path="orders"
+              element={
+                <RetailOrdersAdminRoute>
+                  <OrdersAdminPanel />
+                </RetailOrdersAdminRoute>
+              }
+            />
             <Route path="service-invoices" element={<ServiceInvoicesAdminPanel />} />
             <Route path="revenue" element={<RevenueAdminPanel />} />
             <Route path="appointments" element={<AppointmentsAdminPanel />} />
@@ -143,14 +153,7 @@ export function App() {
                 </PlatformAdminOnly>
               }
             />
-            <Route
-              path="products"
-              element={
-                <PlatformAdminOnly>
-                  <ProductsAdminPanel />
-                </PlatformAdminOnly>
-              }
-            />
+            <Route path="products" element={<ProductsAdminPanel />} />
             <Route
               path="site-content"
               element={
@@ -180,6 +183,7 @@ export function App() {
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </RetailCommerceProvider>
       </AuthProvider>
     </BrowserRouter>
   )

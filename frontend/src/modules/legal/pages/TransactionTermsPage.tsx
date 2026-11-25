@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom'
-import { businessInfo, getLegalPageByPath, transactionPolicy } from '@/shared/config/legal'
+import { businessInfo, getLegalPageByPath } from '@/shared/config/legal'
+import { useCommerceLegalPolicy } from '@/shared/legal/useCommerceLegalPolicy'
 import { LegalFieldView } from '../components/LegalFieldView'
 import { PendingPolicyNote, PolicyPageLayout, PolicySection } from '../components/PolicyPageLayout'
 
 const meta = getLegalPageByPath('/dieu-khoan-giao-dich')!
 
 export function TransactionTermsPage() {
+  const { policy, businessActivitySummary, retailOrderingOnline } = useCommerceLegalPolicy()
+
   return (
     <PolicyPageLayout meta={meta}>
       <PolicySection title="1. Phạm vi">
@@ -15,7 +18,7 @@ export function TransactionTermsPage() {
         </p>
         <LegalFieldView label="Người vận hành" field={businessInfo.ownerName} />
         <LegalFieldView label="Tên hộ kinh doanh đăng ký" field={businessInfo.registeredBusinessName} />
-        <LegalFieldView label="Hoạt động trên website" field={businessInfo.businessActivitySummary} />
+        <LegalFieldView label="Hoạt động trên website" field={businessActivitySummary} />
         <LegalFieldView label="Website" field={businessInfo.websiteUrl} />
       </PolicySection>
 
@@ -27,22 +30,23 @@ export function TransactionTermsPage() {
       </PolicySection>
 
       <PolicySection title="3. Đặt lịch dịch vụ">
-        <p className="font-medium text-ink">{transactionPolicy.appointmentIsRequestOnly.value}</p>
+        <p className="font-medium text-ink">{policy.appointmentIsRequestOnly.value}</p>
         <p>
           Sau khi gửi form, trạng thái ban đầu là yêu cầu chờ xử lý. Nhân viên mới xác nhận, từ chối hoặc điều chỉnh lịch
           qua quy trình nội bộ. Bạn nên giữ máy để salon gọi/nhắn theo số đã cung cấp.
         </p>
         <PendingPolicyNote topic="Quy định hủy / đổi lịch sau khi đã xác nhận" />
-        <LegalFieldView label="Hủy / đổi lịch dịch vụ" field={transactionPolicy.serviceCancelConditions} />
+        <LegalFieldView label="Hủy / đổi lịch dịch vụ" field={policy.serviceCancelConditions} />
       </PolicySection>
 
-      <PolicySection title="4. Mua sản phẩm trên website">
+      <PolicySection title="4. Sản phẩm chăm sóc tóc">
         <p>
-          Giá sản phẩm hiển thị trên catalog/shop. Tổng thanh toán (gồm phí giao nếu có) được tính tại bước đặt hàng. Bạn
-          có trách nhiệm kiểm tra tên, số lượng, địa chỉ và phương thức trước khi gửi đơn.
+          {retailOrderingOnline
+            ? 'Bạn có thể đặt mua sản phẩm trên website theo giá và phương thức thanh toán công bố.'
+            : 'Trang giới thiệu các dòng sản phẩm mà salon đang sử dụng. Mua tại salon hoặc liên hệ Zalo/điện thoại theo thông tin công bố.'}
         </p>
-        <LegalFieldView label="Phương thức nhận hàng" field={transactionPolicy.fulfillmentMethods} />
-        <LegalFieldView label="Hủy đơn sản phẩm" field={transactionPolicy.productCancelConditions} />
+        <LegalFieldView label="Phương thức nhận hàng" field={policy.fulfillmentMethods} />
+        <LegalFieldView label="Hủy đơn sản phẩm" field={policy.productCancelConditions} />
         <p>
           Chi tiết giao hàng / đổi trả:{' '}
           <Link to="/chinh-sach-giao-hang-doi-tra" className="text-gold-700 hover:text-gold-300">
@@ -53,8 +57,8 @@ export function TransactionTermsPage() {
       </PolicySection>
 
       <PolicySection title="5. Thanh toán">
-        <LegalFieldView label="Phương thức" field={transactionPolicy.acceptedPaymentMethods} />
-        <LegalFieldView label="Xác minh" field={transactionPolicy.paymentVerificationMethod} />
+        <LegalFieldView label="Phương thức" field={policy.acceptedPaymentMethods} />
+        <LegalFieldView label="Xác minh" field={policy.paymentVerificationMethod} />
         <p>
           Xem thêm{' '}
           <Link to="/chinh-sach-thanh-toan" className="text-gold-700 hover:text-gold-300">

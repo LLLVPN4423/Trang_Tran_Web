@@ -31,7 +31,8 @@ const STATIC_ROUTES = [
   { loc: '/chinh-sach-thanh-toan', priority: '0.5', changefreq: 'monthly' },
   { loc: '/chinh-sach-giao-hang-doi-tra', priority: '0.5', changefreq: 'monthly' },
   { loc: '/lien-he-khieu-nai', priority: '0.4', changefreq: 'monthly' },
-  { loc: '/thong-tin-kinh-doanh', priority: '0.5', changefreq: 'monthly' },
+  { loc: '/thong-tin-ho-kinh-doanh', priority: '0.6', changefreq: 'monthly' },
+  { loc: '/lien-he-khieu-nai', priority: '0.55', changefreq: 'monthly' },
 ]
 
 async function fetchJson(path) {

@@ -21,6 +21,11 @@ export function SalonPresenceFooter() {
           </p>
           <p className="mt-2 text-sm text-ink-subtle">{SALON_PUBLIC.address}</p>
           <p className="mt-1 text-sm text-ink-subtle">{SALON_PUBLIC.openingHours}</p>
+          <p className="mt-1 text-sm text-ink-subtle">
+            <a href={`mailto:${SALON_PUBLIC.email}`} className="text-gold-700 transition hover:text-gold-300">
+              {SALON_PUBLIC.email}
+            </a>
+          </p>
           <ul className="mt-4 space-y-1 text-sm">
             <li>
               <Link to="/catalog" className={linkClass}>
@@ -34,7 +39,7 @@ export function SalonPresenceFooter() {
             </li>
             <li>
               <Link to="/shop" className={linkClass}>
-                Shop Moroccanoil
+                Sản phẩm salon (Moroccanoil)
               </Link>
             </li>
           </ul>

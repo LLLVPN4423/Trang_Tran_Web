@@ -1,6 +1,6 @@
 # Tiến độ & ngữ cảnh — Trang Tran Hair Web
 
-**Cập nhật:** 2026-11-25 (TMĐT toggle + RBAC sản phẩm admin)  
+**Cập nhật:** 2026-11-30 (SEO/discovery salon + llms.txt + sitemap HKD)  
 **Rule:** mỗi lần thêm/xóa/sửa code → cập nhật file này (`.cursor/rules/update-tien-do.mdc`).  
 **Dùng file này** khi mở agent/chat mới — đọc trước transcript Cursor (nếu cần chi tiết).
 
@@ -18,7 +18,7 @@
 | TMĐT sản phẩm (Platform toggle) | API + FE runtime; mặc định **tắt** (showcase) |
 | Thanh toán shop (ops) | VietQR + **staff xác nhận tay**; **không** dùng SePay làm verifier |
 | Gallery video-first + swipe mobile | Đã deploy |
-| SEO / GSC | Sitemap đã gửi; `/` `/catalog` `/appointment` đã index; `/shop` đã request index (2026-11-04) |
+| SEO / GSC | Sitemap + JSON-LD Organization/HKD; `llms.txt` mở rộng; fix URL HKD sitemap; checklist `docs/SEO_TIM_KIEM_SALON.md` |
 | Trang `/khu-vuc` | Có URL + sitemap; **ẩn menu** khách |
 | **Security & Legal audit (docs-only)** | **Xong báo cáo** — `docs/audit/*` — **chờ duyệt remediation** (chưa sửa code) |
 | **Master readiness planning (docs-only)** | **Xong** — `docs/planning/*` (2026-11-04) — **chờ owner duyệt trước khi implement** |
@@ -56,6 +56,8 @@
 - [x] **Shop showcase 2026-11-25:** không giỏ/checkout SP khi TMĐT tắt; email + transaction/privacy legal fill; deploy Pages
 - [x] **TMĐT + admin RBAC 2026-11-25:** `commerce-settings` API; Platform toggle `/admin/tools`; Salon quản lý SP showcase (không giá/đơn); bật TMĐT → retail như cũ
 - [x] **TMĐT polish 2026-11-25:** Shop/booking/legal theo runtime; `useRetailShowcase`; Salon ẩn doanh thu SP; API chặn Salon đơn retail khi tắt; toggle xóa giỏ
+- [x] **Git push 2026-11-25:** `f0bd0ca` → `main`; Cloud Run deploy OK; `GET /api/commerce-settings` → `retailOrderingOnline: false`; Pages GitHub workflow fail (thiếu CF secrets) — FE đã deploy wrangler trước đó
+- [x] **SEO discovery 2026-11-30:** NAP/HKD trong JSON-LD + geo meta; FAQ/shop showcase; sitemap `/thong-tin-ho-kinh-doanh` + liên hệ; footer email; doc GBP checklist
 
 ---
 

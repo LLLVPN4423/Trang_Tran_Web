@@ -15,6 +15,10 @@ const PUBLIC_PATHS = new Set([
   '/booking',
   '/login',
   '/register',
+  '/thong-tin-ho-kinh-doanh',
+  '/lien-he-khieu-nai',
+  '/chinh-sach-bao-mat',
+  '/chinh-sach-thanh-toan',
 ])
 
 const PAGE_SEO: Record<string, { title: string; description: string }> = {
@@ -31,8 +35,8 @@ const PAGE_SEO: Record<string, { title: string; description: string }> = {
     description: `Đặt lịch salon online tại ${SALON_PUBLIC.address}. Khách từ Cần Thơ nên đặt trước. Hotline ${SALON_PUBLIC.phoneDisplay}. ${SALON_PUBLIC.openingHours}.`,
   },
   '/shop': {
-    title: `Moroccanoil chính hãng · ${SALON_PUBLIC.nameVi} Sóc Trăng`,
-    description: `Mua Moroccanoil online tại Sóc Trăng — tích điểm. Salon ${SALON_PUBLIC.nameVi}, ${SALON_PUBLIC.phoneDisplay}.`,
+    title: `Moroccanoil · sản phẩm salon · ${SALON_PUBLIC.nameVi} Sóc Trăng`,
+    description: `Sản phẩm Moroccanoil salon đang dùng — tư vấn và mua tại tiệm hoặc Zalo ${SALON_PUBLIC.phoneDisplay}. ${SALON_PUBLIC.address}.`,
   },
   '/khu-vuc': {
     title: `Khu vực phục vụ · Sóc Trăng, Cần Thơ, ĐBSCL · ${SALON_PUBLIC.nameVi}`,
@@ -41,6 +45,22 @@ const PAGE_SEO: Record<string, { title: string; description: string }> = {
   '/booking': {
     title: `Thanh toán đơn hàng · ${SALON_PUBLIC.nameVi}`,
     description: `Hoàn tất đơn Moroccanoil — salon Sóc Trăng. Liên hệ ${SALON_PUBLIC.phoneDisplay}.`,
+  },
+  '/thong-tin-ho-kinh-doanh': {
+    title: `Thông tin hộ kinh doanh · ${SALON_PUBLIC.nameVi} · Sóc Trăng`,
+    description: `Hộ kinh doanh ${SALON_PUBLIC.legalName}, MST ${SALON_PUBLIC.taxId}. Salon ${SALON_PUBLIC.address}. ${SALON_PUBLIC.phoneDisplay}, ${SALON_PUBLIC.email}.`,
+  },
+  '/lien-he-khieu-nai': {
+    title: `Liên hệ & khiếu nại · ${SALON_PUBLIC.nameVi}`,
+    description: `Gọi ${SALON_PUBLIC.phoneDisplay}, Zalo, email ${SALON_PUBLIC.email}. ${SALON_PUBLIC.openingHours}. ${SALON_PUBLIC.address}.`,
+  },
+  '/chinh-sach-bao-mat': {
+    title: `Chính sách bảo mật · ${SALON_PUBLIC.nameVi}`,
+    description: `Chính sách xử lý dữ liệu khi đặt lịch & tài khoản — salon Sóc Trăng Trang Tran Hair.`,
+  },
+  '/chinh-sach-thanh-toan': {
+    title: `Chính sách thanh toán · ${SALON_PUBLIC.nameVi}`,
+    description: `Thanh toán dịch vụ tại salon và quy trình chuyển khoản. Hotline ${SALON_PUBLIC.phoneDisplay}.`,
   },
 }
 
@@ -75,6 +95,9 @@ export function SalonLocalSeo() {
       setMeta('description', seo.description)
       setMeta('keywords', SALON_META_KEYWORDS)
       setMeta('geo.placename', 'Sóc Trăng, Vietnam')
+      setMeta('geo.region', 'VN-64')
+      setMeta('geo.position', `${SALON_PUBLIC.geo.latitude};${SALON_PUBLIC.geo.longitude}`)
+      setMeta('ICBM', `${SALON_PUBLIC.geo.latitude}, ${SALON_PUBLIC.geo.longitude}`)
       setMeta('og:title', seo.title, true)
       setMeta('og:description', seo.description, true)
       setMeta('og:url', canonical, true)

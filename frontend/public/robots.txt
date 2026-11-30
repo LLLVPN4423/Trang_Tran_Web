@@ -26,3 +26,6 @@ User-agent: Google-Extended
 Allow: /
 
 Sitemap: https://trangtran-hair.pages.dev/sitemap.xml
+
+# Tóm tắt cho trợ lý AI / LLM
+# https://trangtran-hair.pages.dev/llms.txt

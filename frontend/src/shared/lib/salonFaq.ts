@@ -22,7 +22,7 @@ export const SALON_FAQ = [
   {
     question: 'Có bán sản phẩm chăm sóc tóc không?',
     answer:
-      'Có shop Moroccanoil trên web — đặt hàng online, thanh toán theo hướng dẫn. Dùng mã khuyến mãi (nếu có) khi đặt.',
+      'Có Moroccanoil và sản phẩm salon đang dùng — xem giới thiệu trên web, mua trực tiếp tại tiệm hoặc nhắn Zalo/gọi 0986 586 058 để tư vấn.',
   },
   {
     question: 'Làm sao để liên hệ nhanh nhất?',
@@ -42,7 +42,12 @@ export const SALON_FAQ = [
   {
     question: 'Có thể mua Moroccanoil tại Sóc Trăng qua salon không?',
     answer:
-      'Có shop Moroccanoil trên web salon — đặt online, giao theo quy trình đơn hàng. Làm tóc tại tiệm: đặt lịch dịch vụ trước.',
+      'Có — xem danh sách sản phẩm trên web salon, đến tiệm hoặc Zalo 0986 586 058. Làm tóc tại tiệm: đặt lịch dịch vụ trước.',
+  },
+  {
+    question: 'Thông tin hộ kinh doanh và liên hệ chính thức?',
+    answer:
+      'Hộ kinh doanh Trần Xuân Trang, MST 2200718440. Địa chỉ salon: 18–19 LK2, KDC Tuấn Lan, Hùng Vương, TP. Sóc Trăng. Điện thoại 0986 586 058, email trangtrang.060708@gmail.com — chi tiết trên trang Thông tin hộ kinh doanh.',
   },
   {
     question: 'Khách ở Cần Thơ có đến Trang Tran Hair làm tóc được không?',

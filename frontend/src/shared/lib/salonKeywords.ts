@@ -18,6 +18,9 @@ export const SALON_META_KEYWORDS = [
   'balayage Cần Thơ',
   'làm tóc ĐBSCL',
   'salon tóc Đồng bằng sông Cửu Long',
+  'Trần Xuân Trang salon',
+  'salon Hùng Vương Sóc Trăng',
+  'đặt lịch làm tóc online Sóc Trăng',
 ].join(', ')
 
 export const LOCAL_SEO_TAGLINE =

@@ -18,8 +18,4 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Remove="Persistence\Firestore\FirestoreProductRepository.cs" />
-  </ItemGroup>
-
 </Project>

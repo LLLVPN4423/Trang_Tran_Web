@@ -32,3 +32,9 @@ npm-debug.log*
 # Local tooling / installers
 GoogleCloudSDKInstaller.exe
 frontend/.wrangler/
+
+# exFAT corruption local backups (do not commit)
+**/*.ts.__fix
+**/*.tsx.__fix
+**/*.cs.live
+docs/_img_b64.json

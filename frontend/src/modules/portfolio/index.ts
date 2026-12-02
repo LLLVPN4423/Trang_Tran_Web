@@ -1,1 +1,1 @@
-export { PortfolioPage } from './PortfolioPageLive'
+export { PortfolioPage } from './PortfolioPage'

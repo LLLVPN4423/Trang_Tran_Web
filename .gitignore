@@ -33,6 +33,9 @@ npm-debug.log*
 GoogleCloudSDKInstaller.exe
 frontend/.wrangler/
 
+# Local UI experiment (virtual salon static prototype)
+_ui-prototype/
+
 # exFAT corruption local backups (do not commit)
 **/*.ts.__fix
 **/*.tsx.__fix

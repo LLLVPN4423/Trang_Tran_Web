@@ -1,6 +1,6 @@
 # Tiến độ & ngữ cảnh — Trang Tran Hair Web
 
-**Cập nhật:** 2026-11-30 (exFAT recovery + backup docs + bỏ *Live workaround)  
+**Cập nhật:** 2026-12-02 (workspace dev NTFS: `Downloads\trang-tran-virtual-salon`)  
 **Rule:** mỗi lần thêm/xóa/sửa code → cập nhật file này (`.cursor/rules/update-tien-do.mdc`).  
 **Dùng file này** khi mở agent/chat mới — đọc trước transcript Cursor (nếu cần chi tiết).
 
@@ -24,7 +24,7 @@
 | **Master readiness planning (docs-only)** | **Xong** — `docs/planning/*` (2026-11-04) — **chờ owner duyệt trước khi implement** |
 | **Phase 1 Legal system** | **1A–1D production**; **HKD công bố** 2026-11-25 (MST, GCN, 2 địa chỉ trên 5 trang pháp lý) |
 | Auto-deploy / TIEN_DO rules | `.cursor/rules/*` |
-| Workspace dev | **Khuyến nghị NTFS** — `C:\Users\ACER\TrangTranHair_Web_clean`; xem `docs/EXFAT_VA_PHUC_HOI_WORKSPACE.md` |
+| Workspace dev | **`C:\Users\ACER\Downloads\trang-tran-virtual-salon`** (nâng UI an toàn); xem `docs/WORKSPACE_LOCAL.md` |
 
 ---
 
@@ -59,6 +59,7 @@
 - [x] **Git push 2026-11-25:** `f0bd0ca` → `main`; Cloud Run deploy OK; `GET /api/commerce-settings` → `retailOrderingOnline: false`; Pages GitHub workflow fail (thiếu CF secrets) — FE đã deploy wrangler trước đó
 - [x] **SEO discovery 2026-11-30:** NAP/HKD trong JSON-LD + geo meta; FAQ/shop showcase; sitemap `/thong-tin-ho-kinh-doanh` + liên hệ; footer email; doc GBP checklist
 - [x] **exFAT recovery 2026-11-30:** bỏ alias `*Live.*`; canonical source trên NTFS; push planning/audit docs; hướng dẫn phục hồi workspace
+- [x] **Dev workspace 2026-12-02:** clone `main` → `Downloads\trang-tran-virtual-salon`; `.env` + build FE OK; prototype tour giữ `_ui-prototype/`
 
 ---
 

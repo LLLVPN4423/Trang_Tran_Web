@@ -1,30 +1,30 @@
-# Trang Tran Hair Salon — Website
+# Trang Tran Hair — Website & Admin
 
-Website chính thức cho **Trang Tran Hair Salon** (Sóc Trăng): portfolio salon, bảng giá dịch vụ, mua sản phẩm Moroccanoil, thanh toán SePay, tài khoản khách hàng, tích điểm, và Admin Portal quản trị toàn diện.
+Website vận hành cho **Salon Trang Trần** (Sóc Trăng, nhận khách Cần Thơ & ĐBSCL): portfolio, bảng giá dịch vụ, đặt lịch online, showcase sản phẩm Moroccanoil, tài khoản + tích điểm, trang pháp lý / quyền riêng tư, và **Admin Portal**.
 
-**Repository:** https://github.com/LLLVPN4423/Trang_Tran_Web.git
+**Production:** https://trangtran-hair.pages.dev  
+**API:** https://trangtran-api-327982031536.asia-southeast1.run.app  
+**Repo:** https://github.com/LLLVPN4423/Trang_Tran_Web
 
 ---
 
-## Trạng thái dự án
+## Sản phẩm hiện tại (production)
 
 | Hạng mục | Trạng thái |
-|----------|------------|
-| Portfolio (Hero, Artist, Lookbook, ảnh salon) | ✅ Hoàn thiện |
-| Gallery tóc mẫu (cấu hình qua `content.ts`) | ✅ Sẵn sàng — thêm ảnh + mục `GALLERY_ITEMS` |
-| Bảng giá 26 dịch vụ + sản phẩm | ✅ Hoàn thiện |
-| Giỏ hàng & checkout SePay | ✅ Hoàn thiện |
-| Đăng ký / đăng nhập khách | ✅ Hoàn thiện (email + Google — cần Firebase) |
-| Tích điểm & mã khuyến mãi | ✅ Hoàn thiện |
-| Form đặt lịch → database + theo dõi tại `/account` | ✅ Hoàn thiện |
-| Admin Portal (CRUD dịch vụ/SP/KM, đơn, lịch, khách) | ✅ Hoàn thiện |
-| Trừ tồn kho + tích điểm khi đơn Paid | ✅ Hoàn thiện |
-| Responsive mobile / desktop | ✅ Hoàn thiện |
-| Production deploy | ✅ [Phương án B ~0đ](./DEPLOY.md) · [VPS Docker dài hạn](./DEPLOY.md#phần-2--phương-án-dài-hạn-vận-hành--mở-rộng) |
-| Email/SMS thông báo tự động | ⏳ Chưa có — salon gọi điện / Zalo |
-| Đặt lịch chọn giờ slot tự động | ⏳ Chưa có — admin gọi xác nhận giờ |
+|----------|-----------|
+| Portfolio (hero, artist, gallery/lookbook, FAQ) | Đang chạy |
+| Bảng giá dịch vụ + chi tiết dịch vụ | Đang chạy |
+| Đặt lịch dịch vụ (giỏ lịch → `/appointment`) | Đang chạy — admin xác nhận giờ |
+| Shop Moroccanoil | **Showcase** — TMĐT mua online mặc định **tắt** (bật bằng Platform Admin) |
+| Thanh toán đơn SP (khi bật TMĐT) | VietQR / CK + **nhân viên xác nhận tay** (không dùng SePay làm verifier live) |
+| Đăng ký / đăng nhập (email + Google) | Đang chạy — Firebase Auth |
+| Tài khoản, tích điểm, Privacy Center | Đang chạy |
+| Trang pháp lý + thông tin HKD | Đang chạy (Phase 1A–1D) |
+| Admin: dịch vụ, SP, KM, lịch, hóa đơn DV, khách, doanh thu, tools | Đang chạy (RBAC Platform / Salon) |
+| SEO / khám phá (sitemap, JSON-LD, `llms.txt`) | Đã triển khai |
+| Email/SMS tự động | Chưa có — salon liên hệ Zalo / điện thoại |
 
-**Kết luận:** Website **đã sẵn sàng vận hành** cho salon (xem portfolio, bán dịch vụ/sản phẩm, duyệt lịch, quản trị). Cần **cấu hình Firebase + SePay production** trước khi go-live thật.
+Chi tiết tiến độ vận hành: [`docs/TIEN_DO.md`](./docs/TIEN_DO.md).
 
 ---
 
@@ -34,33 +34,28 @@ Website chính thức cho **Trang Tran Hair Salon** (Sóc Trăng): portfolio sal
 |-------|-------|
 | Frontend | React 19, Vite 6, TypeScript, Tailwind CSS 4, Zustand, Firebase Auth |
 | Backend | .NET 10, Clean Architecture, Firebase JWT, Firestore |
-| Thanh toán | SePay webhook (chuyển khoản) |
-| Deploy | Cloudflare Pages + Cloud Run (test) · Docker Compose VPS (lâu dài) |
+| Deploy | **Cloudflare Pages** (FE) + **Google Cloud Run** (API) |
+| Auth / data | Firebase Auth + Cloud Firestore |
 
 ---
 
-## Khởi chạy nhanh (Local)
+## Khởi chạy local
 
 ```bash
-# 1. Cài dependencies
 npm run install:all
-
-# 2. Copy env
 copy .env.example .env
-# Chỉnh FIREBASE_* và VITE_* trong .env
+# Điền FIREBASE_* / VITE_* (khớp project production nếu cần dữ liệu thật)
 
-# 3. Chạy API + Frontend
 npm run dev:all
 ```
 
-| Dịch vụ | URL |
-|---------|-----|
+| Dịch vụ | URL mặc định |
+|---------|----------------|
 | Website | http://localhost:5173 |
 | API | http://localhost:5000 |
 | Admin | http://localhost:5173/admin |
-| Đăng ký | http://localhost:5173/register |
 
-**Seed dữ liệu mẫu (dev, không cần Firebase):**
+Seed dữ liệu mẫu (dev, không cần Firebase):
 
 ```bash
 curl -X POST "http://localhost:5000/api/seed/dev?force=true"
@@ -68,31 +63,39 @@ curl -X POST "http://localhost:5000/api/seed/dev?force=true"
 
 ---
 
-## Tài liệu
+## Deploy
 
-| File | Dành cho |
-|------|----------|
-| [OPERATIONS_GUIDE.md](./OPERATIONS_GUIDE.md) | Chủ salon / vận hành hàng ngày |
-| [DEVELOPMENT.md](./DEVELOPMENT.md) | Developer — cấu trúc code, API, môi trường |
-| [FIREBASE_SETUP.md](./FIREBASE_SETUP.md) | Cấu hình Firebase (Auth Google, Firestore, Storage, Admin) |
-| [HUONG_DAN_VAN_HANH.md](./HUONG_DAN_VAN_HANH.md) | **Checklist việc bạn cần làm + vận hành salon hàng ngày** |
-| [.env.example](./.env.example) | Biến môi trường mẫu |
-| [DEPLOY.md](./DEPLOY.md) | **Deploy Phương án B (test) + đề xuất dài hạn** |
-| [.env.plan-b.example](./.env.plan-b.example) | Env mẫu Cloud Run + Cloudflare Pages |
-| [.env.production.example](./.env.production.example) | Deploy VPS Docker |
+- **Frontend:** build `frontend` → Cloudflare Pages project `trangtran-hair` (`scripts/deploy-pages.ps1` hoặc `wrangler pages deploy`).
+- **Backend:** Cloud Run service `trangtran-api` (xem [`DEPLOY.md`](./DEPLOY.md), workflow `.github/workflows/deploy-cloudrun.yml`).
+- Env mẫu Phương án B: [`.env.plan-b.example`](./.env.plan-b.example).
 
 ---
 
-## Cấu trúc thư mục
+## Tài liệu chính
+
+| File | Nội dung |
+|------|----------|
+| [`docs/TIEN_DO.md`](./docs/TIEN_DO.md) | Tiến độ & quyết định vận hành (đọc trước khi mở agent mới) |
+| [`OPERATIONS_GUIDE.md`](./OPERATIONS_GUIDE.md) | Vận hành salon / admin |
+| [`HUONG_DAN_VAN_HANH.md`](./HUONG_DAN_VAN_HANH.md) | Checklist chủ salon |
+| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | Cấu trúc code, API, môi trường dev |
+| [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md) | Firebase Auth / Admin |
+| [`DEPLOY.md`](./DEPLOY.md) | Deploy Pages + Cloud Run |
+| [`docs/SEO_TIM_KIEM_SALON.md`](./docs/SEO_TIM_KIEM_SALON.md) | SEO / GBP / khám phá salon |
+| [`docs/ADMIN_RBAC.md`](./docs/ADMIN_RBAC.md) | Phân quyền Platform vs Salon |
+| [`docs/audit/*`](./docs/audit/) | Audit bảo mật / pháp lý (docs — chờ duyệt remediation) |
+| [`docs/planning/*`](./docs/planning/) | Kế hoạch readiness (docs — chờ owner duyệt) |
+
+---
+
+## Cấu trúc repo
 
 ```
-TrangTranHair_Web/
-├── backend/          # .NET API
-├── frontend/         # React SPA
-├── docker-compose.yml
-├── docker-compose.prod.yml
-├── OPERATIONS_GUIDE.md
-├── DEVELOPMENT.md
+Trang_Tran_Web/
+├── frontend/     # React SPA (Cloudflare Pages)
+├── backend/      # .NET API (Cloud Run + Firestore)
+├── scripts/      # Deploy, smoke test, admin helpers
+├── docs/         # Tiến độ, SEO, audit, planning
 └── README.md
 ```
 
@@ -100,5 +103,7 @@ TrangTranHair_Web/
 
 ## Liên hệ salon
 
-- **Điện thoại:** 0986 586 058
-- **Địa chỉ:** 18-19LK2 KDC Tuấn Lan, Hùng Vương, TP. Sóc Trăng
+- **Điện thoại / Zalo:** 0986 586 058  
+- **Email:** trangtrang.060708@gmail.com  
+- **Địa chỉ:** 18–19 LK2, KDC Tuấn Lan, Hùng Vương, TP. Sóc Trăng  
+- **Giờ:** 8:30 – 20:30, Thứ Hai – Chủ Nhật  

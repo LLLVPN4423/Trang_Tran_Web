@@ -64,7 +64,7 @@ export function AppSidebar({ variant = 'customer', onNavigate }: Props) {
   const items = variant === 'admin' ? adminNav : mainNav
 
   return (
-    <aside className="flex h-full flex-col border-r border-edge/80 bg-section/95 p-5 sm:p-6">
+    <aside className="glass-sidebar-panel flex h-full flex-col p-5 sm:p-6">
       <div className="mb-7">
         <p className="section-eyebrow">
           {variant === 'admin' ? 'Admin Portal' : 'Trang Tran Hair'}
@@ -84,7 +84,7 @@ export function AppSidebar({ variant = 'customer', onNavigate }: Props) {
                 key={item.to}
                 to="/login"
                 onClick={onNavigate}
-                className="rounded-sm px-3 py-2.5 text-sm text-ink-subtle transition hover:bg-elevated hover:text-ink"
+                className="glass-nav-item px-3 py-2.5 text-sm text-ink-subtle"
               >
                 Đăng nhập / Đăng ký
               </NavLink>
@@ -101,10 +101,10 @@ export function AppSidebar({ variant = 'customer', onNavigate }: Props) {
               end={item.end}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `rounded-sm px-3 py-2.5 text-sm transition ${
+                `px-3 py-2.5 text-sm ${
                   isActive
-                    ? 'bg-elevated text-gold-300'
-                    : 'text-ink-subtle hover:bg-elevated/70 hover:text-ink-secondary'
+                    ? 'glass-nav-item-active'
+                    : 'glass-nav-item text-ink-subtle'
                 }`
               }
             >

@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom'
 import { SALON_PUBLIC } from '@/shared/lib/salonPublicInfo'
 
 const linkClass =
-  'inline-flex min-h-11 items-center text-ink-muted transition hover:text-gold-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500'
+  'glass-glow-link inline-flex min-h-11 items-center px-2 -mx-2 text-ink-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500'
 
 /** NAP + legal / support groups — mọi trang khách (Phase 1B). */
 export function SalonPresenceFooter() {
   return (
-    <footer className="border-t border-edge/80 bg-section px-5 py-10 sm:px-8">
+    <div className="px-4 py-6 sm:px-6 lg:px-0">
+      <footer className="glass-footer-card px-5 py-10 sm:px-8">
       <div className="section-inner grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2 lg:col-span-1">
           <p className="label-caps">{SALON_PUBLIC.nameVi}</p>
@@ -137,5 +138,6 @@ export function SalonPresenceFooter() {
         © {new Date().getFullYear()} {SALON_PUBLIC.name} · {SALON_PUBLIC.siteUrl.replace('https://', '')}
       </p>
     </footer>
+    </div>
   )
 }

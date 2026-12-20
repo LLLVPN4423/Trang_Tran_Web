@@ -16,7 +16,7 @@ export function PortfolioPage() {
       <AppShell>
         <SiteContentProvider>
           <SmoothScrollProvider>
-            <div className="bg-canvas">
+            <div>
               <HeroSection />
               <ArtistSection />
               <GallerySection />

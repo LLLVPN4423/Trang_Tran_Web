@@ -1,6 +1,6 @@
 # Tiến độ & ngữ cảnh — Trang Tran Hair Web
 
-**Cập nhật:** 2026-12-08 (README + mô tả GitHub khớp production)  
+**Cập nhật:** 2026-12-20 (Khôi phục hệ thống Liquid Glass trên frontend + đồng bộ production & GitHub `main`)  
 **Rule:** mỗi lần thêm/xóa/sửa code → cập nhật file này (`.cursor/rules/update-tien-do.mdc`).  
 **Dùng file này** khi mở agent/chat mới — đọc trước transcript Cursor (nếu cần chi tiết).
 

@@ -42,9 +42,33 @@
 
 :root {
   --header-height: 4.25rem;
+  --shell-column-gap: 1.25rem;
   --ring-gold: color-mix(in srgb, var(--color-gold-500) 45%, transparent);
   --fill-gold-soft: color-mix(in srgb, var(--color-gold-500) 12%, transparent);
   --fill-gold-selected: color-mix(in srgb, var(--color-gold-500) 15%, transparent);
+
+  /* Liquid Glass tokens (matched to a4c236ff) */
+  --glass-blur: 24px;
+  --glass-saturation: 165%;
+  --glass-surface: color-mix(in srgb, #1a181c 52%, transparent);
+  --glass-surface-strong: color-mix(in srgb, #161419 68%, transparent);
+  --glass-surface-hover: color-mix(in srgb, var(--color-elevated) 62%, transparent);
+  --glass-border: color-mix(in srgb, #f5e6c8 18%, transparent);
+  --glass-border-strong: color-mix(in srgb, var(--color-gold-300) 34%, transparent);
+  --glass-hover-border: color-mix(in srgb, var(--color-gold-500) 42%, transparent);
+  --glass-edge-inset: inset 0 1px 0 0 color-mix(in srgb, #fff7e6 14%, transparent);
+  --glass-edge-outer: 0 1px 0 0 color-mix(in srgb, #000000 35%, transparent);
+  --glass-shadow: 0 16px 40px -16px color-mix(in srgb, #000000 72%, transparent);
+  --glass-card-radius: 1rem;
+  --glass-card-float-shadow: 0 14px 36px -14px color-mix(in srgb, #000000 70%, transparent);
+  --glass-card-float-shadow-hover:
+    0 20px 44px -16px color-mix(in srgb, #000000 78%, transparent),
+    0 0 24px -6px color-mix(in srgb, var(--color-gold-500) 24%, transparent);
+  --glass-glow-soft: 0 0 18px -4px color-mix(in srgb, var(--color-gold-500) 22%, transparent);
+  --glass-glow-hover: 0 0 22px -4px color-mix(in srgb, var(--color-gold-300) 32%, transparent);
+  --glass-glow-inset: inset 0 0 0 1px color-mix(in srgb, var(--color-gold-300) 14%, transparent);
+  --glass-glow-text: 0 0 14px color-mix(in srgb, var(--color-gold-300) 38%, transparent);
+  --glass-transition: 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -98,7 +122,8 @@ img {
   }
 
   .section-shell {
-    @apply border-t border-edge/80 bg-section px-5 py-20 sm:px-8 md:py-28 lg:py-36;
+    @apply border-t border-edge/50 px-5 py-20 sm:px-8 md:py-28 lg:py-36;
+    background: color-mix(in srgb, var(--color-section) 42%, transparent);
   }
 
   .section-inner {
@@ -130,22 +155,45 @@ img {
     @apply text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-ink-subtle;
   }
 
-  /* Secondary CTA — border + muted ink, gold on hover */
+  /* Secondary CTA — glass border + muted ink, gold glow on hover */
   .btn-editorial {
-    @apply inline-flex items-center justify-center border border-edge-strong/90 bg-transparent px-6 py-3 text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-ink-muted transition hover:border-gold-500/55 hover:text-gold-300 focus-visible:border-gold-500 disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex items-center justify-center rounded-lg border px-6 py-3 text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-ink-muted transition focus-visible:border-gold-500 disabled:cursor-not-allowed disabled:opacity-45;
+    border-color: var(--glass-border);
+    background: color-mix(in srgb, var(--color-card) 42%, transparent);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: var(--glass-edge-inset);
+  }
+
+  .btn-editorial:hover:not(:disabled) {
+    border-color: var(--glass-hover-border);
+    color: var(--color-gold-300);
+    box-shadow: var(--glass-edge-inset), var(--glass-glow-soft);
   }
 
   /* Primary CTA — solid gold-500, dark ink; lighter hover, deeper active */
   .btn-gold {
-    @apply inline-flex items-center justify-center bg-gold-500 py-3.5 px-6 text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-canvas transition hover:bg-gold-300 active:bg-gold-700 active:text-ink disabled:cursor-not-allowed disabled:bg-gold-700/50 disabled:text-ink-subtle disabled:opacity-100;
+    @apply inline-flex items-center justify-center rounded-lg bg-gold-500 py-3.5 px-6 text-[0.6875rem] font-medium uppercase tracking-[0.28em] text-canvas transition hover:bg-gold-300 active:bg-gold-700 active:text-ink disabled:cursor-not-allowed disabled:bg-gold-700/50 disabled:text-ink-subtle disabled:opacity-100;
+    box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--color-gold-500) 45%, transparent);
   }
 
   .field-input {
-    @apply w-full border-b border-edge bg-transparent py-3 text-[0.9375rem] text-ink outline-none transition placeholder:text-ink-subtle focus:border-gold-500;
+    @apply w-full rounded-lg border px-3.5 py-3 text-[0.9375rem] text-ink outline-none transition placeholder:text-ink-subtle focus:border-gold-500;
+    border-color: var(--glass-border);
+    background: color-mix(in srgb, var(--color-card) 45%, transparent);
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+  }
+
+  .field-input:focus {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gold-500) 35%, transparent), var(--glass-glow-soft);
   }
 
   .media-frame {
-    @apply overflow-hidden rounded-sm bg-card/80 ring-1 ring-edge/70;
+    @apply overflow-hidden rounded-xl ring-1;
+    background: color-mix(in srgb, var(--color-card) 55%, transparent);
+    --tw-ring-color: var(--glass-border);
+    box-shadow: var(--glass-card-float-shadow);
   }
 
   .media-cover {
@@ -168,9 +216,203 @@ img {
     @apply shrink-0 text-right text-sm tabular-nums tracking-wide text-ink-subtle;
   }
 
-  /* Shared product / service card shell */
+  /* Shared product / service card shell — floating liquid glass */
   .catalog-card {
-    @apply flex h-full min-w-0 flex-col justify-between overflow-hidden border border-edge/80 bg-card/90 p-2.5 transition hover:border-edge-strong hover:bg-elevated/80 sm:p-4;
+    @apply relative flex h-full min-w-0 flex-col justify-between overflow-hidden p-2.5 sm:p-4;
+    isolation: isolate;
+    border-radius: var(--glass-card-radius);
+    background: color-mix(in srgb, var(--color-card) 55%, transparent);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge-inset), var(--glass-card-float-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    transition:
+      border-color var(--glass-transition),
+      box-shadow var(--glass-transition),
+      transform var(--glass-transition),
+      background var(--glass-transition);
+  }
+
+  .catalog-card:hover {
+    border-color: var(--glass-border-strong);
+    background: var(--glass-surface-hover);
+    box-shadow: var(--glass-edge-inset), var(--glass-glow-inset), var(--glass-card-float-shadow-hover);
+    transform: translateY(-3px);
+  }
+
+  /* Liquid Glass atmosphere + veil */
+  .site-glass-atmosphere {
+    background:
+      radial-gradient(62% 48% at 14% 12%, color-mix(in srgb, var(--color-gold-500) 11%, transparent), transparent 62%),
+      radial-gradient(50% 42% at 86% 24%, color-mix(in srgb, var(--color-gold-700) 10%, transparent), transparent 60%),
+      radial-gradient(55% 45% at 52% 88%, color-mix(in srgb, var(--color-gold-300) 7%, transparent), transparent 64%),
+      linear-gradient(180deg, #0c0b0e 0%, #09090b 48%, #0d0b0f 100%);
+  }
+
+  .site-glass-veil {
+    background:
+      radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--color-gold-300) 6%, transparent), transparent 55%),
+      color-mix(in srgb, var(--color-canvas) 8%, transparent);
+    backdrop-filter: blur(2px) saturate(120%);
+    -webkit-backdrop-filter: blur(2px) saturate(120%);
+  }
+
+  .shell-columns {
+    gap: var(--shell-column-gap);
+  }
+
+  .glass-surface {
+    background: var(--glass-surface);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge-inset), var(--glass-edge-outer), var(--glass-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  .glass-nav {
+    background: color-mix(in srgb, #141216 58%, transparent);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge-inset), 0 10px 30px -14px color-mix(in srgb, #000000 72%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  .glass-sidebar-panel {
+    border-radius: var(--glass-card-radius);
+    background: color-mix(in srgb, #17151a 52%, transparent);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge-inset), var(--glass-card-float-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  .glass-nav-item {
+    border-radius: calc(var(--glass-card-radius) - 0.35rem);
+    border: 1px solid transparent;
+    transition:
+      color var(--glass-transition),
+      background var(--glass-transition),
+      border-color var(--glass-transition),
+      box-shadow var(--glass-transition);
+  }
+
+  .glass-nav-item:hover,
+  .glass-nav-item:focus-visible {
+    color: var(--color-gold-300);
+    border-color: var(--glass-hover-border);
+    background: color-mix(in srgb, var(--color-gold-500) 9%, transparent);
+    box-shadow: var(--glass-glow-soft);
+  }
+
+  .glass-nav-item-active {
+    border-radius: calc(var(--glass-card-radius) - 0.35rem);
+    color: var(--color-gold-300);
+    border: 1px solid var(--glass-border-strong);
+    background: color-mix(in srgb, var(--color-gold-500) 14%, transparent);
+    box-shadow: var(--glass-edge-inset), var(--glass-glow-soft);
+  }
+
+  .glass-sidebar-link {
+    border-radius: calc(var(--glass-card-radius) - 0.4rem);
+    border: 1px solid transparent;
+    transition:
+      color var(--glass-transition),
+      border-color var(--glass-transition),
+      background var(--glass-transition),
+      box-shadow var(--glass-transition);
+  }
+
+  .glass-sidebar-link:hover,
+  .glass-sidebar-link:focus-visible {
+    color: var(--color-gold-300);
+    border-color: var(--glass-hover-border);
+    background: color-mix(in srgb, var(--color-gold-500) 8%, transparent);
+    box-shadow: var(--glass-glow-soft);
+  }
+
+  .glass-footer-card {
+    border-radius: var(--glass-card-radius);
+    background: color-mix(in srgb, #17151a 52%, transparent);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge-inset), var(--glass-card-float-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  .glass-card,
+  .glass-card-floating {
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--glass-card-radius);
+    background: color-mix(in srgb, var(--color-card) 55%, transparent);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge-inset), var(--glass-card-float-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    transition:
+      border-color var(--glass-transition),
+      box-shadow var(--glass-transition),
+      transform var(--glass-transition),
+      background var(--glass-transition);
+  }
+
+  .glass-card-interactive:hover {
+    border-color: var(--glass-border-strong);
+    background: var(--glass-surface-hover);
+    box-shadow: var(--glass-edge-inset), var(--glass-glow-inset), var(--glass-card-float-shadow-hover);
+    transform: translateY(-3px);
+  }
+
+  .glass-glow-link {
+    border-radius: calc(var(--glass-card-radius) - 0.35rem);
+    border: 1px solid transparent;
+    transition:
+      color var(--glass-transition),
+      border-color var(--glass-transition),
+      background var(--glass-transition),
+      box-shadow var(--glass-transition),
+      text-shadow var(--glass-transition);
+  }
+
+  .glass-glow-link:hover,
+  .glass-glow-link:focus-visible {
+    color: var(--color-gold-300);
+    border-color: var(--glass-hover-border);
+    background: color-mix(in srgb, var(--color-gold-500) 8%, transparent);
+    box-shadow: var(--glass-glow-soft);
+    text-shadow: var(--glass-glow-text);
+  }
+
+  .glass-btn-secondary {
+    border-radius: calc(var(--glass-card-radius) - 0.35rem);
+    border: 1px solid var(--glass-border);
+    background: color-mix(in srgb, var(--color-card) 50%, transparent);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    transition:
+      border-color var(--glass-transition),
+      color var(--glass-transition),
+      box-shadow var(--glass-transition);
+  }
+
+  .glass-btn-secondary:hover,
+  .glass-btn-secondary:focus-visible {
+    border-color: var(--glass-hover-border);
+    color: var(--color-gold-300);
+    box-shadow: var(--glass-glow-soft);
+  }
+
+  .glass-hero-lens {
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, #141216 34%, transparent);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-edge-inset), 0 24px 60px -24px color-mix(in srgb, #000000 78%, transparent);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+  }
+
+  .site-shell a:not(.catalog-card):not(.btn-gold):hover {
+    text-shadow: var(--glass-glow-text);
   }
 
   .catalog-card-meta {

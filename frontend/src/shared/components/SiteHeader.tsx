@@ -18,7 +18,7 @@ export function SiteHeader({ onMenuClick, showMenuButton = true }: Props) {
   const { showcase } = useRetailShowcase()
 
   return (
-    <header className="site-header sticky top-0 z-50 border-b border-edge/70 bg-canvas/90 backdrop-blur-md">
+    <header className="site-header glass-nav sticky top-0 z-50">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
         <div className="flex items-center gap-3">
           {showMenuButton && (
@@ -26,7 +26,7 @@ export function SiteHeader({ onMenuClick, showMenuButton = true }: Props) {
               type="button"
               aria-label="Mở menu"
               onClick={onMenuClick}
-              className="rounded-sm border border-edge px-2.5 py-2 text-ink-muted transition hover:border-edge-strong hover:text-gold-500 lg:hidden"
+              className="glass-btn-secondary px-2.5 py-2 text-ink-muted lg:hidden"
             >
               <span className="block h-0.5 w-4 bg-current" />
               <span className="mt-1 block h-0.5 w-4 bg-current" />

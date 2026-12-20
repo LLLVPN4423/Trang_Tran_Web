@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddSingleton<IAdminAccessService, Auth.AdminAccessService>();
         services.AddSingleton<IAuthService, Auth.FirebaseAuthService>();
         services.AddSingleton<IAdminGrantService, Auth.AdminGrantService>();
+        services.AddSingleton<IAuthUserDirectory, Auth.FirebaseAuthUserDirectory>();
 
         if (TryCreateFirestoreDb(configuration, out var firestoreDb, out var failureReason))
         {

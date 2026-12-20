@@ -1,6 +1,6 @@
 # Tiến độ & ngữ cảnh — Trang Tran Hair Web
 
-**Cập nhật:** 2026-12-20 (Khôi phục Liquid Glass + cho phép cấp quyền Salon Admin bằng Gmail/email + đồng bộ production & GitHub `main`)  
+**Cập nhật:** 2026-12-20 (Liquid Glass khôi phục; Salon Admin cấp bằng Gmail; đồng bộ khách hàng 2 chiều Firebase Auth ↔ Firestore)  
 **Rule:** mỗi lần thêm/xóa/sửa code → cập nhật file này (`.cursor/rules/update-tien-do.mdc`).  
 **Dùng file này** khi mở agent/chat mới — đọc trước transcript Cursor (nếu cần chi tiết).
 
@@ -24,7 +24,9 @@
 | **Master readiness planning (docs-only)** | **Xong** — `docs/planning/*` (2026-11-04) — **chờ owner duyệt trước khi implement** |
 | **Phase 1 Legal system** | **1A–1D production**; **HKD công bố** 2026-11-25 (MST, GCN, 2 địa chỉ trên 5 trang pháp lý) |
 | Auto-deploy / TIEN_DO rules | `.cursor/rules/*` |
-| Disk NTFS / root `package.json` | Đôi khi lỗi đọc — build từ `frontend/` |
+| Liquid Glass UI | Khôi phục 2026-12-20 (đã commit `main`, không còn bị deploy đè) |
+| Khách hàng Firebase Auth ↔ Firestore | Đồng bộ 2 chiều khi mở admin Khách hàng; admin Thêm/Sửa/Xóa ghi cả 2 nơi |
+| Disk `D:\download\TrangTranHair_Web` | **Nhiều file nguồn lỗi đọc (NTFS 1392)** — làm việc & build từ bản clone GitHub sạch |
 
 ---
 
@@ -35,6 +37,8 @@
 3. **Thanh toán:** QR chuyển khoản + xác nhận thủ công; SePay không phải luồng live.
 4. Commit khi user yêu cầu; fix khách → deploy Pages (rule).
 5. **Audit:** chỉ docs cho đến khi owner duyệt remediation riêng.
+6. **Nguồn sự thật tài khoản:** Firebase Authentication quyết định tài khoản nào tồn tại + email; Firestore `customers` giữ hồ sơ (SĐT, điểm). Xóa trên Firebase → hồ sơ tự xóa khi admin mở danh sách; đơn hàng cũ giữ lại để đối soát. Tài khoản admin không tự thành khách.
+7. **Mọi thay đổi UI phải commit lên `main`** trước/sau khi deploy tay — tránh lặp lại sự cố glass bị build từ `main` đè mất.
 
 ---
 
@@ -59,6 +63,9 @@
 - [x] **Git push 2026-11-25:** `f0bd0ca` → `main`; Cloud Run deploy OK; `GET /api/commerce-settings` → `retailOrderingOnline: false`; Pages GitHub workflow fail (thiếu CF secrets) — FE đã deploy wrangler trước đó
 - [x] **SEO discovery 2026-11-30:** NAP/HKD trong JSON-LD + geo meta; FAQ/shop showcase; sitemap `/thong-tin-ho-kinh-doanh` + liên hệ; footer email; doc GBP checklist
 - [x] **README + GitHub about 2026-12-08:** mô tả production (Pages + Cloud Run, TMĐT tắt, VietQR thủ công, legal 1A–1D); homepage `trangtran-hair.pages.dev`
+- [x] **Liquid Glass 2026-12-20:** dựng lại theo bản deploy `a4c236ff` (source cũ đã mất, chưa từng commit) — header/sidebar/footer/card glass; commit `f84a12c`
+- [x] **Salon Admin bằng Gmail 2026-12-20:** `/admin/tools` nhập email hoặc UID; danh sách hiện email; lỗi email chưa đăng ký trả 400 rõ ràng
+- [x] **Đồng bộ khách hàng 2026-12-20:** admin Khách hàng tự đối chiếu Firebase Auth (thêm/xóa/email); nút Thêm/Sửa (Admin) + Xóa (Platform) ghi cả Auth + Firestore; khách tự sửa hồ sơ → cập nhật Auth; trình duyệt tự đăng xuất khi tài khoản bị xóa/khóa. Sản phẩm/dịch vụ: chỉ Firestore, không cache — không lệch
 
 ---
 

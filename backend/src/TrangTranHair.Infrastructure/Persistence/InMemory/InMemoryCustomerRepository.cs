@@ -40,6 +40,12 @@ public sealed class InMemoryCustomerRepository : ICustomerRepository
 
     public Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Customer>>(_store.Values.OrderBy(c => c.Name).ToList());
+
+    public Task DeleteAsync(string id, CancellationToken cancellationToken = default)
+    {
+        _store.TryRemove(id, out _);
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class InMemoryPromotionRepository : IPromotionRepository

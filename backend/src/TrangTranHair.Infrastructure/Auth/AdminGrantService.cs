@@ -1,5 +1,6 @@
 using FirebaseAdmin.Auth;
 using Microsoft.Extensions.Logging;
+using TrangTranHair.Application.Exceptions;
 using TrangTranHair.Application.Interfaces;
 
 namespace TrangTranHair.Infrastructure.Auth;
@@ -30,14 +31,14 @@ public sealed class AdminGrantService(
     {
         var input = userIdOrEmail?.Trim();
         if (string.IsNullOrWhiteSpace(input))
-            throw new ArgumentException("Cần nhập Email (Gmail) hoặc Firebase UID.", nameof(userIdOrEmail));
+            throw new ValidationException("userId", "Cần nhập Email (Gmail) hoặc Firebase UID.");
 
         var userId = input.Contains('@', StringComparison.Ordinal)
             ? await ResolveUidByEmailAsync(input, cancellationToken)
             : input;
 
         if (roleAllowlist.IsPlatform(userId))
-            throw new InvalidOperationException("Tài khoản này đã là Platform Admin — không gán Salon Admin.");
+            throw new ValidationException("userId", "Tài khoản này đã là Platform Admin — không gán Salon Admin.");
 
         await registry.AddAsync(userId, cancellationToken);
         await SetFirebaseClaimsAsync(userId, salon: true, cancellationToken);
@@ -91,8 +92,7 @@ public sealed class AdminGrantService(
         }
         catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
         {
-            throw new InvalidOperationException(
-                $"Không tìm thấy tài khoản Firebase với email {email}. Nhắc người dùng đăng nhập bằng Google/email trên web ít nhất 1 lần trước.");
+            throw new ValidationException("email", $"Không tìm thấy tài khoản Firebase với email {email}. Nhắc người dùng đăng nhập bằng Google/email trên web ít nhất 1 lần trước.");
         }
     }
 

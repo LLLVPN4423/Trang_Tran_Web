@@ -10,6 +10,7 @@ public interface ICustomerRepository
     Task<Customer> CreateAsync(Customer customer, CancellationToken cancellationToken = default);
     Task<Customer> UpdateAsync(Customer customer, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task DeleteAsync(string id, CancellationToken cancellationToken = default);
 }
 
 public interface IPromotionRepository

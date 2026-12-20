@@ -324,6 +324,22 @@ export async function fetchAllCustomers(): Promise<CustomerResponse[]> {
   return data
 }
 
+export type AdminCustomerRequest = { name: string; phone: string; email: string }
+
+export async function createCustomerByAdmin(request: AdminCustomerRequest): Promise<CustomerResponse> {
+  const { data } = await apiClient.post<CustomerResponse>('/api/customers', request)
+  return data
+}
+
+export async function updateCustomerByAdmin(id: string, request: AdminCustomerRequest): Promise<CustomerResponse> {
+  const { data } = await apiClient.put<CustomerResponse>(`/api/customers/${encodeURIComponent(id)}`, request)
+  return data
+}
+
+export async function deleteCustomerByAdmin(id: string): Promise<void> {
+  await apiClient.delete(`/api/customers/${encodeURIComponent(id)}`)
+}
+
 export async function createPrivacyRequest(
   request: CreatePrivacyRequestRequest,
 ): Promise<PrivacyRequestCustomerResponse> {

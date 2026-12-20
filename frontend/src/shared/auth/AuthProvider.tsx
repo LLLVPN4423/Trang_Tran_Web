@@ -91,8 +91,31 @@ async function loadCustomerProfile(user: User | null): Promise<CustomerResponse 
   }
 }
 
+const REMOVED_ACCOUNT_CODES = new Set([
+  'auth/user-not-found',
+  'auth/user-disabled',
+  'auth/user-token-expired',
+  'auth/invalid-user-token',
+])
+
+/** Firebase keeps a cached session after the account is deleted/disabled in the console. */
+async function dropIfAccountRemoved(user: User | null): Promise<User | null> {
+  if (!user) return null
+  try {
+    await user.reload()
+    return user
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code
+    if (code && REMOVED_ACCOUNT_CODES.has(code)) {
+      await logoutUser()
+      return null
+    }
+    return user
+  }
+}
+
 async function applyUserState(
-  nextUser: User | null,
+  candidateUser: User | null,
   setters: {
     setUser: (u: User | null) => void
     setIsAdmin: (v: boolean) => void
@@ -100,6 +123,7 @@ async function applyUserState(
     setCustomerProfile: (p: CustomerResponse | null) => void
   },
 ) {
+  const nextUser = await dropIfAccountRemoved(candidateUser)
   setters.setUser(nextUser)
   const access = await resolveAdminAccess(nextUser)
   setters.setIsAdmin(access.isAdmin)

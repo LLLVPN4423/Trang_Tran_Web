@@ -48,6 +48,9 @@ public sealed class FirestoreCustomerRepository(FirestoreDb db) : ICustomerRepos
             .ToList();
     }
 
+    public async Task DeleteAsync(string id, CancellationToken cancellationToken = default) =>
+        await Collection.Document(id).DeleteAsync(cancellationToken: cancellationToken);
+
     private static Customer MapFrom(CustomerDocument doc) =>
         new()
         {

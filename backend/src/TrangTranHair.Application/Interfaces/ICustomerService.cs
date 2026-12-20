@@ -9,6 +9,9 @@ public interface ICustomerService
     Task<CustomerResponse> GetMeAsync(string firebaseUid, CancellationToken cancellationToken = default);
     Task<CustomerResponse> UpdateMeAsync(string firebaseUid, UpdateCustomerRequest request, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CustomerResponse>> ListAsync(CancellationToken cancellationToken = default);
+    Task<CustomerResponse> CreateByAdminAsync(AdminCustomerRequest request, CancellationToken cancellationToken = default);
+    Task<CustomerResponse> UpdateByAdminAsync(string id, AdminCustomerRequest request, CancellationToken cancellationToken = default);
+    Task DeleteByAdminAsync(string id, CancellationToken cancellationToken = default);
 }
 
 public interface IPromotionService

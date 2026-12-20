@@ -14,6 +14,11 @@ public sealed record CustomerResponse(
     decimal TotalSpent,
     DateTime CreatedAt);
 
+public sealed record AdminCustomerRequest(
+    string Name,
+    string? Phone,
+    string Email);
+
 public sealed record UpdateCustomerRequest(
     string Name,
     string Phone,

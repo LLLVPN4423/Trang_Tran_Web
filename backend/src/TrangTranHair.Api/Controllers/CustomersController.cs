@@ -46,4 +46,22 @@ public class CustomersController(
     [Authorize(Policy = "Admin")]
     public async Task<ActionResult<IReadOnlyList<CustomerResponse>>> List(CancellationToken ct) =>
         Ok(await customerService.ListAsync(ct));
+
+    [HttpPost]
+    [Authorize(Policy = "Admin")]
+    public async Task<ActionResult<CustomerResponse>> Create([FromBody] AdminCustomerRequest request, CancellationToken ct) =>
+        Ok(await customerService.CreateByAdminAsync(request, ct));
+
+    [HttpPut("{id}")]
+    [Authorize(Policy = "Admin")]
+    public async Task<ActionResult<CustomerResponse>> Update(string id, [FromBody] AdminCustomerRequest request, CancellationToken ct) =>
+        Ok(await customerService.UpdateByAdminAsync(id, request, ct));
+
+    [HttpDelete("{id}")]
+    [Authorize(Policy = "PlatformAdmin")]
+    public async Task<IActionResult> Delete(string id, CancellationToken ct)
+    {
+        await customerService.DeleteByAdminAsync(id, ct);
+        return NoContent();
+    }
 }

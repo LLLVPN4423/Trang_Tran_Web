@@ -39,7 +39,7 @@
 5. **Audit:** chỉ docs cho đến khi owner duyệt remediation riêng.
 6. **Nguồn sự thật tài khoản:** Firebase Authentication quyết định tài khoản nào tồn tại + email; Firestore `customers` giữ hồ sơ (SĐT, điểm). Xóa trên Firebase → hồ sơ tự xóa khi admin mở danh sách; đơn hàng cũ giữ lại để đối soát. Tài khoản admin không tự thành khách.
 7. **Mọi thay đổi UI phải commit lên `main`** trước/sau khi deploy tay — tránh lặp lại sự cố glass bị build từ `main` đè mất.
-8. **Deploy Pages = push `main`** (Cloudflare Git integration tự build). Không deploy thêm bằng wrangler cho cùng commit — deploy chồng làm đổi chunk liên tục.
+8. **Deploy Pages = push `main`** (Cloudflare Git integration tự build). Không deploy thêm bằng wrangler cho cùng commit — deploy chồng làm đổi chunk liên tục. Cấu hình build Cloudflare (đổi 2026-12-20): root `frontend`, lệnh `npm ci && npm run build`, output `dist` — trước đó root rỗng nên bản Git build **thiếu Functions** (`/api`, `/__/auth`, `/assets`).
 9. **`/assets/*` qua Function `frontend/functions/assets/[[path]].js`:** chunk thiếu → 404 `no-store` (trước đây SPA trả HTML 200 + immutable 1 năm → trình duyệt cache nhầm, admin kẹt "Phiên bản web vừa cập nhật"). Build ra `assets/v2/` để bỏ qua cache hỏng cũ.
 
 ---

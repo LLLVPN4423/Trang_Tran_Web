@@ -367,7 +367,7 @@ async function testFrontend() {
   try {
     const indexRes = await fetch(`${FRONTEND}/`)
     const indexHtml = await indexRes.text()
-    const match = indexHtml.match(/src="(\/assets\/index-[^"]+\.js)"/)
+    const match = indexHtml.match(/src="(\/assets\/(?:[\w-]+\/)?index-[^"]+\.js)"/)
     if (!match) throw new Error('main bundle not found in index.html')
     const mainJs = match[1]
     pass('index.html references main bundle', mainJs)
@@ -391,9 +391,20 @@ async function testFrontend() {
 
     const adminMatch = js.match(/AdminLayout-[^"]+\.js/)
     if (!adminMatch) throw new Error('AdminLayout chunk ref not found')
-    const adminRes = await fetch(`${FRONTEND}/assets/${adminMatch[0]}`)
-    if (adminRes.status !== 200) throw new Error(`admin chunk ${adminRes.status}`)
+    const chunkDir = mainJs.slice(0, mainJs.lastIndexOf('/') + 1)
+    const adminRes = await fetch(`${FRONTEND}${chunkDir}${adminMatch[0]}`)
+    const adminType = adminRes.headers.get('content-type') || ''
+    if (adminRes.status !== 200 || !adminType.includes('javascript')) {
+      throw new Error(`admin chunk ${adminRes.status} ${adminType}`)
+    }
     pass('Admin lazy chunk exists', adminMatch[0])
+
+    const missingRes = await fetch(`${FRONTEND}${chunkDir}Missing-smoke00.js`)
+    const missingCc = missingRes.headers.get('cache-control') || ''
+    if (missingRes.status !== 404 || /immutable/i.test(missingCc)) {
+      throw new Error(`missing chunk returned ${missingRes.status} (${missingCc}) — browsers will cache HTML as JS`)
+    }
+    pass('Missing chunk → 404 not cached')
   } catch (e) {
     fail('Frontend bundle integrity', e.message)
   }

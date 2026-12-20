@@ -39,6 +39,8 @@
 5. **Audit:** chỉ docs cho đến khi owner duyệt remediation riêng.
 6. **Nguồn sự thật tài khoản:** Firebase Authentication quyết định tài khoản nào tồn tại + email; Firestore `customers` giữ hồ sơ (SĐT, điểm). Xóa trên Firebase → hồ sơ tự xóa khi admin mở danh sách; đơn hàng cũ giữ lại để đối soát. Tài khoản admin không tự thành khách.
 7. **Mọi thay đổi UI phải commit lên `main`** trước/sau khi deploy tay — tránh lặp lại sự cố glass bị build từ `main` đè mất.
+8. **Deploy Pages = push `main`** (Cloudflare Git integration tự build). Không deploy thêm bằng wrangler cho cùng commit — deploy chồng làm đổi chunk liên tục.
+9. **`/assets/*` qua Function `frontend/functions/assets/[[path]].js`:** chunk thiếu → 404 `no-store` (trước đây SPA trả HTML 200 + immutable 1 năm → trình duyệt cache nhầm, admin kẹt "Phiên bản web vừa cập nhật"). Build ra `assets/v2/` để bỏ qua cache hỏng cũ.
 
 ---
 
@@ -66,6 +68,7 @@
 - [x] **Liquid Glass 2026-12-20:** dựng lại theo bản deploy `a4c236ff` (source cũ đã mất, chưa từng commit) — header/sidebar/footer/card glass; commit `f84a12c`
 - [x] **Salon Admin bằng Gmail 2026-12-20:** `/admin/tools` nhập email hoặc UID; danh sách hiện email; lỗi email chưa đăng ký trả 400 rõ ràng
 - [x] **Đồng bộ khách hàng 2026-12-20:** admin Khách hàng tự đối chiếu Firebase Auth (thêm/xóa/email); nút Thêm/Sửa (Admin) + Xóa (Platform) ghi cả Auth + Firestore; khách tự sửa hồ sơ → cập nhật Auth; trình duyệt tự đăng xuất khi tài khoản bị xóa/khóa. Sản phẩm/dịch vụ: chỉ Firestore, không cache — không lệch
+- [x] **Fix admin "Không tải được trang" 2026-12-20:** Đơn hàng / Hóa đơn DV / Lịch hẹn kẹt do cache HTML-as-JS sau 3 lần deploy liên tiếp — Function 404 cho asset thiếu + đổi thư mục build `assets/v2/`; smoke test kiểm tra thêm chunk thiếu → 404
 
 ---
 

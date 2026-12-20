@@ -35,6 +35,16 @@ export default defineConfig(({ mode }) => {
       alias: [{ find: '@', replacement: path.resolve(__dirname, './src') }],
     },
     define: prodApi ? { 'import.meta.env.VITE_API_URL': JSON.stringify(prodApi) } : {},
+    build: {
+      rollupOptions: {
+        output: {
+          // Bumped folder bypasses browsers that cached HTML for old chunk URLs as immutable.
+          entryFileNames: 'assets/v2/[name]-[hash].js',
+          chunkFileNames: 'assets/v2/[name]-[hash].js',
+          assetFileNames: 'assets/v2/[name]-[hash][extname]',
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {

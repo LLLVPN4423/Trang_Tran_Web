@@ -1,6 +1,7 @@
 using TrangTranHair.Application.DTOs;
 using TrangTranHair.Application.Exceptions;
 using TrangTranHair.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 using TrangTranHair.Domain.Entities;
 
 namespace TrangTranHair.Application.Services;
@@ -13,7 +14,8 @@ public sealed class CustomerService(
     ICustomerRepository customerRepository,
     ILoyaltyService loyaltyService,
     IOrderService orderService,
-    IAuthUserDirectory authDirectory) : ICustomerService
+    IAuthUserDirectory authDirectory,
+    ILogger<CustomerService> logger) : ICustomerService
 {
     public async Task<CustomerResponse> SyncAsync(string firebaseUid, SyncCustomerRequest request, CancellationToken cancellationToken = default)
     {
@@ -85,7 +87,15 @@ public sealed class CustomerService(
 
     public async Task<IReadOnlyList<CustomerResponse>> ListAsync(CancellationToken cancellationToken = default)
     {
-        await ReconcileWithAuthAsync(cancellationToken);
+        try
+        {
+            await ReconcileWithAuthAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Customer sync with Firebase Auth failed; returning Firestore list only.");
+        }
+
         var customers = await customerRepository.GetAllAsync(cancellationToken);
         return customers.Select(Map).ToList();
     }

@@ -16,8 +16,13 @@ public class PlatformSalonAdminsController(IAdminGrantService grantService) : Co
     [HttpPost]
     public async Task<IActionResult> Grant([FromBody] GrantSalonAdminRequest request, CancellationToken ct)
     {
-        await grantService.GrantSalonAdminAsync(request.UserId, ct);
-        return Ok(new { message = "Đã cấp Salon Admin. User cần đăng xuất và đăng nhập lại.", userId = request.UserId });
+        var identifier = !string.IsNullOrWhiteSpace(request.Email) ? request.Email : request.UserId;
+        var resolvedUid = await grantService.GrantSalonAdminAsync(identifier ?? string.Empty, ct);
+        return Ok(new
+        {
+            message = "Đã cấp Salon Admin. User cần đăng xuất và đăng nhập lại.",
+            userId = resolvedUid,
+        });
     }
 
     [HttpDelete("{userId}")]
@@ -28,4 +33,4 @@ public class PlatformSalonAdminsController(IAdminGrantService grantService) : Co
     }
 }
 
-public sealed record GrantSalonAdminRequest(string UserId);
+public sealed record GrantSalonAdminRequest(string? UserId = null, string? Email = null);

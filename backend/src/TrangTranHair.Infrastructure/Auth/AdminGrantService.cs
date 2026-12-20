@@ -13,23 +13,36 @@ public sealed class AdminGrantService(
     {
         var fromFs = await registry.ListAsync(cancellationToken);
         var env = roleAllowlist.SalonUids;
-        var all = env.Concat(fromFs).Distinct(StringComparer.Ordinal);
+        var all = env.Concat(fromFs).Distinct(StringComparer.Ordinal).ToList();
+
+        var emailMap = await ResolveEmailsAsync(all, cancellationToken);
+
         return all
-            .Select(uid => new SalonAdminEntry(uid, fromFs.Contains(uid, StringComparer.Ordinal), env.Contains(uid, StringComparer.Ordinal)))
+            .Select(uid => new SalonAdminEntry(
+                uid,
+                fromFs.Contains(uid, StringComparer.Ordinal),
+                env.Contains(uid, StringComparer.Ordinal),
+                emailMap.GetValueOrDefault(uid)))
             .ToList();
     }
 
-    public async Task GrantSalonAdminAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<string> GrantSalonAdminAsync(string userIdOrEmail, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(userId))
-            throw new ArgumentException("UID required.", nameof(userId));
+        var input = userIdOrEmail?.Trim();
+        if (string.IsNullOrWhiteSpace(input))
+            throw new ArgumentException("Cần nhập Email (Gmail) hoặc Firebase UID.", nameof(userIdOrEmail));
+
+        var userId = input.Contains('@', StringComparison.Ordinal)
+            ? await ResolveUidByEmailAsync(input, cancellationToken)
+            : input;
 
         if (roleAllowlist.IsPlatform(userId))
-            throw new InvalidOperationException("UID đã là Platform Admin — không gán Salon Admin.");
+            throw new InvalidOperationException("Tài khoản này đã là Platform Admin — không gán Salon Admin.");
 
         await registry.AddAsync(userId, cancellationToken);
         await SetFirebaseClaimsAsync(userId, salon: true, cancellationToken);
-        logger.LogInformation("Granted Salon Admin to {UserId}", userId);
+        logger.LogInformation("Granted Salon Admin to {UserId} (input: {Input})", userId, input);
+        return userId;
     }
 
     public async Task RevokeSalonAdminAsync(string userId, CancellationToken cancellationToken = default)
@@ -64,5 +77,47 @@ public sealed class AdminGrantService(
     {
         if (FirebaseAdmin.FirebaseApp.DefaultInstance is null) return;
         await FirebaseAuth.DefaultInstance.SetCustomUserClaimsAsync(userId, new Dictionary<string, object>(), cancellationToken);
+    }
+
+    private static async Task<string> ResolveUidByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        if (FirebaseAdmin.FirebaseApp.DefaultInstance is null)
+            throw new InvalidOperationException("Firebase Admin SDK chưa cấu hình — không tra cứu email được.");
+
+        try
+        {
+            var user = await FirebaseAuth.DefaultInstance.GetUserByEmailAsync(email, cancellationToken);
+            return user.Uid;
+        }
+        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
+        {
+            throw new InvalidOperationException(
+                $"Không tìm thấy tài khoản Firebase với email {email}. Nhắc người dùng đăng nhập bằng Google/email trên web ít nhất 1 lần trước.");
+        }
+    }
+
+    private static async Task<Dictionary<string, string>> ResolveEmailsAsync(
+        IReadOnlyList<string> uids,
+        CancellationToken cancellationToken)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (uids.Count == 0 || FirebaseAdmin.FirebaseApp.DefaultInstance is null) return map;
+
+        try
+        {
+            var identifiers = uids.Select(id => (UserIdentifier)new UidIdentifier(id)).ToList();
+            var result = await FirebaseAuth.DefaultInstance.GetUsersAsync(identifiers, cancellationToken);
+            foreach (var u in result.Users)
+            {
+                if (!string.IsNullOrWhiteSpace(u.Email))
+                    map[u.Uid] = u.Email;
+            }
+        }
+        catch
+        {
+            // Non-fatal: still return UID list even if email lookup fails
+        }
+
+        return map;
     }
 }

@@ -61,15 +61,16 @@ export function SalonAdminGrantPanel() {
     <div className="rounded-sm border border-edge bg-elevated/30 p-4">
       <h3 className="text-sm font-medium text-ink-secondary">Cấp quyền Salon Admin</h3>
       <p className="mt-2 text-xs leading-relaxed text-ink-subtle">
-        Platform Admin cấp quyền vận hành (lịch, hóa đơn, đơn shop) — không sửa giá/web. Lấy UID tại Firebase
-        Console → Authentication. Không cấp Platform Admin qua đây.
+        Platform Admin cấp quyền vận hành (lịch, hóa đơn, đơn shop) — không sửa giá/web. Nhập{' '}
+        <strong className="text-ink-secondary">Gmail</strong> (người đó cần đăng nhập web ít nhất 1 lần) hoặc{' '}
+        <strong className="text-ink-secondary">Firebase UID</strong>. Không cấp Platform Admin qua đây.
       </p>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           value={uid}
           onChange={(e) => setUid(e.target.value)}
-          placeholder="Firebase UID nhân viên / chị Trang"
+          placeholder="Email (Gmail) hoặc Firebase UID nhân viên / chị Trang"
           className="min-w-0 flex-1 border border-edge bg-canvas px-3 py-2 text-sm text-ink"
         />
         <button type="button" onClick={() => void onGrant()} className="btn-gold shrink-0 px-4 py-2 text-xs uppercase tracking-widest">
@@ -92,7 +93,10 @@ export function SalonAdminGrantPanel() {
               key={row.userId}
               className="flex flex-wrap items-center justify-between gap-2 border-b border-edge/70 py-2 text-sm"
             >
-              <span className="font-mono text-xs text-ink-secondary">{row.userId}</span>
+              <div className="min-w-0">
+                {row.email && <p className="text-xs font-medium text-ink">{row.email}</p>}
+                <span className="font-mono text-xs text-ink-subtle">{row.userId}</span>
+              </div>
               <span className="text-xs text-ink-subtle">
                 {row.fromEnvironment && 'env '}
                 {row.fromFirestore && 'Firestore'}

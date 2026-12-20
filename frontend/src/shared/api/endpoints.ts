@@ -475,15 +475,23 @@ export async function fetchAdminContext(): Promise<{ role: AdminRole } | null> {
   }
 }
 
-export type SalonAdminEntry = { userId: string; fromFirestore: boolean; fromEnvironment: boolean }
+export type SalonAdminEntry = {
+  userId: string
+  fromFirestore: boolean
+  fromEnvironment: boolean
+  email?: string | null
+}
 
 export async function fetchSalonAdmins(): Promise<SalonAdminEntry[]> {
   const { data } = await apiClient.get<SalonAdminEntry[]>('/api/platform/salon-admins')
   return data
 }
 
-export async function grantSalonAdmin(userId: string): Promise<void> {
-  await apiClient.post('/api/platform/salon-admins', { userId })
+export async function grantSalonAdmin(userIdOrEmail: string): Promise<{ userId: string }> {
+  const { data } = await apiClient.post<{ userId: string }>('/api/platform/salon-admins', {
+    userId: userIdOrEmail,
+  })
+  return data
 }
 
 export async function revokeSalonAdmin(userId: string): Promise<void> {

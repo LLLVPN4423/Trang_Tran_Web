@@ -133,7 +133,6 @@ gcloud run deploy trangtran-api `
   --set-env-vars="Firebase__ProjectId=trangtranhairsalon-872c5" `
   --set-env-vars="Firebase__CredentialsPath=/app/secrets/firebase-credentials.json" `
   --set-env-vars="Firebase__AdminUids=5CuKXbEoGfhPenvA8JjOMEnYEow1" `
-  --set-env-vars="SePay__WebhookSecret=YOUR_SEPAY_SECRET" `
   --set-env-vars="Cors__Origins__0=https://trangtran-hair.pages.dev"
 ```
 
@@ -243,7 +242,9 @@ Nếu thêm domain custom sau này:
 
 ---
 
-## Bước 5 — SePay webhook (khi bán thật)
+## Bước 5 — SePay webhook (không dùng, mặc định đóng)
+
+Salon dùng **VietQR + nhân viên xác nhận tay**, nên bỏ qua bước này. Webhook trả 404 cho tới khi đặt cả hai biến trên Cloud Run: `SePay__Enabled=true` và `SePay__WebhookSecret` là chuỗi ngẫu nhiên riêng từ 24 ký tự (giá trị mẫu trong repo bị từ chối).
 
 | Mục | Giá trị |
 |-----|---------|

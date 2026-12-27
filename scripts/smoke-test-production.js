@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Smoke test production (Cloud Run API + Cloudflare Pages).
- * Usage: node scripts/smoke-test-production.js
+ * Usage: node scripts/smoke-test-production.js [--write]
+ * --write also creates real test bookings/orders in production; clean them up afterwards.
  */
 
 const fs = require('fs')
@@ -15,6 +16,8 @@ const FRONTEND =
   process.env.FRONTEND_URL ||
   readEnv('FRONTEND_URL') ||
   'https://trangtran-hair.pages.dev'
+
+const WRITE_TESTS = process.argv.includes('--write')
 
 const results = []
 let failed = 0
@@ -177,6 +180,8 @@ async function testApi() {
   for (const [name, path] of [
     ['GET /api/orders (no auth)', '/api/orders'],
     ['GET /api/customers (no auth)', '/api/customers'],
+    ['GET /api/customers/count (no auth)', '/api/customers/count'],
+    ['GET /api/admin/changes (no auth)', '/api/admin/changes'],
     ['GET /api/health/admin (no auth)', '/api/health/admin'],
     ['GET /api/customers/me (no auth)', '/api/customers/me'],
     ['GET /api/appointments/me (no auth)', '/api/appointments/me'],
@@ -193,8 +198,23 @@ async function testApi() {
     }
   }
 
-  // Guest appointment
   try {
+    await request('POST', '/api/webhooks/sepay', { body: {}, expectStatus: [404] })
+    pass('SePay webhook closed', '404')
+  } catch (e) {
+    fail('SePay webhook closed', e.message)
+  }
+
+  try {
+    const res = await request('GET', '/api/services', { origin: 'https://not-our-site.pages.dev' })
+    if (res.headers.get('access-control-allow-origin')) throw new Error('foreign *.pages.dev origin allowed')
+    pass('CORS rejects other *.pages.dev sites')
+  } catch (e) {
+    fail('CORS rejects other *.pages.dev sites', e.message)
+  }
+
+  // Guest appointment
+  if (WRITE_TESTS) try {
     const res = await request('POST', '/api/appointments', {
       origin: FRONTEND,
       body: {
@@ -222,7 +242,7 @@ async function testApi() {
   }
 
   // Guest order — bank transfer + pickup (default)
-  if (products[0]) {
+  if (WRITE_TESTS && products[0]) {
     try {
       const res = await request('POST', '/api/orders', {
         origin: FRONTEND,
@@ -257,7 +277,7 @@ async function testApi() {
   }
 
   // COD + delivery
-  if (products[0]) {
+  if (WRITE_TESTS && products[0]) {
     try {
       const res = await request('POST', '/api/orders', {
         origin: FRONTEND,
@@ -346,7 +366,10 @@ async function testFrontend() {
     const html = await res.text()
     if (res.status !== 200) throw new Error(`status ${res.status}`)
     if (!html.includes('id="root"')) throw new Error('missing root')
-    pass('GET / (SPA shell)', '200')
+    if (!res.headers.get('x-frame-options') || !res.headers.get('strict-transport-security')) {
+      throw new Error('missing security headers')
+    }
+    pass('GET / (SPA shell + security headers)', '200')
   } catch (e) {
     fail('GET / (SPA shell)', e.message)
   }

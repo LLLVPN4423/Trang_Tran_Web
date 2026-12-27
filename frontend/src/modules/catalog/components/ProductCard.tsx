@@ -88,13 +88,18 @@ export function ProductCard({ product }: Props) {
           </>
         )}
         {showcase && (
-          <a
-            href={SALON_PUBLIC.zalo}
-            onClick={(e) => e.stopPropagation()}
+          // Nút thay vì <a>: cả thẻ đã là link, HTML không cho lồng link trong link.
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              window.open(SALON_PUBLIC.zalo, '_blank', 'noopener,noreferrer')
+            }}
             className="btn-editorial shrink-0 px-2.5 py-1.5 text-[0.65rem] sm:px-3 sm:py-2 sm:text-xs"
           >
             Zalo
-          </a>
+          </button>
         )}
       </div>
     </Link>

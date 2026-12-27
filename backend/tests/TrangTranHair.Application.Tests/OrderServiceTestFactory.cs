@@ -11,14 +11,14 @@ internal static class OrderServiceTestFactory
         InMemoryServiceRepository Services,
         InMemoryOrderRepository Orders,
         InMemoryCustomerRepository Customers,
-        InMemoryAppointmentRepository Appointments) Create()
+        InMemoryAppointmentRepository Appointments) Create(InMemoryPromotionRepository? promotions = null)
     {
         var services = new InMemoryServiceRepository();
         var products = new InMemoryProductRepository();
         var orders = new InMemoryOrderRepository();
-        var promotions = new InMemoryPromotionRepository();
+        promotions ??= new InMemoryPromotionRepository();
         var customers = new InMemoryCustomerRepository();
-        var loyaltyRepo = new InMemoryLoyaltyRepository();
+        var loyaltyRepo = new InMemoryLoyaltyRepository(customers);
         var appointments = new InMemoryAppointmentRepository();
         var loyalty = new LoyaltyService(customers, loyaltyRepo, orders);
         var promotionService = new PromotionService(promotions);

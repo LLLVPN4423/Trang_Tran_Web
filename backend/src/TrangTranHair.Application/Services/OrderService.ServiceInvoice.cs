@@ -63,7 +63,7 @@ public sealed partial class OrderService
 
             request.PaymentMethod,
 
-            applyPromotionUsage: true,
+            promotionAlreadyCounted: false,
 
             existingOrder: null,
 
@@ -87,61 +87,22 @@ public sealed partial class OrderService
 
 
 
-        if (shouldReserveStock)
+        var saved = await PlaceOrderAsync(order, shouldReserveStock, cancellationToken);
 
-        {
-
-            await ReserveStockForOrderAsync(order, cancellationToken);
-
-            order.StockReserved = true;
-
-            order.StockReservedAt = DateTime.UtcNow;
-
-        }
-
-
-
-        Order saved;
+        if (!request.MarkPaidImmediately)
+            return MapToResponse(saved);
 
         try
-
         {
-
-            saved = await orderRepository.CreateAsync(order, cancellationToken);
-
-        }
-
-        catch
-
-        {
-
-            if (order.StockReserved)
-
-                await ReleaseStockForOrderAsync(order, cancellationToken);
-
-            throw;
-
-        }
-
-
-
-        if (!string.IsNullOrWhiteSpace(request.CustomerId) && order.PointsRedeemed > 0)
-
-            await loyaltyService.RedeemPointsAsync(request.CustomerId, order.PointsRedeemed, saved.Id, cancellationToken);
-
-
-
-        if (request.MarkPaidImmediately)
-
             return await ConfirmPaymentAsync(saved.Id, null, cancellationToken);
-
-
-
-        return MapToResponse(saved);
-
+        }
+        catch
+        {
+            // For example a product ran out: do not leave a half-made invoice holding points and a promo use.
+            await TryCancelPendingAsync(saved.Id, CancellationToken.None);
+            throw;
+        }
     }
-
-
 
     public async Task<OrderResponse> UpdateServiceInvoiceAsync(
 
@@ -175,35 +136,8 @@ public sealed partial class OrderService
 
 
 
-        if (existing.StockReserved)
-
-        {
-
-            await ReleaseStockForOrderAsync(existing, cancellationToken);
-
-            existing.StockReserved = false;
-
-            existing.StockReservedAt = null;
-
-        }
-
-
-
-        if (!string.IsNullOrWhiteSpace(existing.CustomerId) && existing.PointsRedeemed > 0)
-
-        {
-
-            await loyaltyService.RefundRedeemedPointsAsync(
-
-                existing.CustomerId,
-
-                existing.PointsRedeemed,
-
-                existing.Id,
-
-                cancellationToken);
-
-        }
+        var keepsPromotion = !string.IsNullOrWhiteSpace(existing.PromotionCode)
+            && string.Equals(existing.PromotionCode, request.PromoCode?.Trim(), StringComparison.OrdinalIgnoreCase);
 
 
 
@@ -233,9 +167,7 @@ public sealed partial class OrderService
 
             request.PaymentMethod,
 
-            applyPromotionUsage: string.IsNullOrWhiteSpace(existing.PromotionCode)
-
-                || !string.Equals(existing.PromotionCode, request.PromoCode?.Trim(), StringComparison.OrdinalIgnoreCase),
+            promotionAlreadyCounted: keepsPromotion,
 
             existingOrder: existing,
 
@@ -244,6 +176,7 @@ public sealed partial class OrderService
 
 
         rebuilt.Id = existing.Id;
+        rebuilt.CreatedByAdminUid = existing.CreatedByAdminUid;
 
         rebuilt.PaymentCode = existing.PaymentCode;
 
@@ -255,37 +188,71 @@ public sealed partial class OrderService
 
 
 
-        if (rebuilt.Items.Any(i => i.ItemType == OrderItemType.Product)
+        var reserveStock = rebuilt.Items.Any(i => i.ItemType == OrderItemType.Product)
+            && request.PaymentMethod == PaymentMethod.BankTransfer;
+        if (reserveStock)
+            await EnsureStockForUpdateAsync(existing, rebuilt, cancellationToken);
 
-            && request.PaymentMethod == PaymentMethod.BankTransfer)
-
+        // Everything is validated by now: a rejected edit must not touch stock or points.
+        var saved = await WithUndoAsync(async undo =>
         {
+            if (!keepsPromotion && rebuilt.PromotionCode is { } code)
+            {
+                await promotionService.ApplyUsageAsync(code, cancellationToken: cancellationToken);
+                undo.Push(() => promotionService.ReleaseUsageAsync(code));
+            }
 
-            await ReserveStockForOrderAsync(rebuilt, cancellationToken);
+            if (existing.StockReserved)
+            {
+                await ReleaseStockForOrderAsync(existing, cancellationToken);
+                existing.StockReserved = false;
+                existing.StockReservedAt = null;
+                undo.Push(async () =>
+                {
+                    await ReserveStockForOrderAsync(existing, CancellationToken.None);
+                    existing.StockReserved = true;
+                    existing.StockReservedAt = DateTime.UtcNow;
+                });
+            }
 
-            rebuilt.StockReserved = true;
+            if (existing.CustomerId is { Length: > 0 } previousCustomer && existing.PointsRedeemed > 0)
+            {
+                await loyaltyService.RefundRedeemedPointsAsync(previousCustomer, existing.PointsRedeemed, existing.Id, cancellationToken);
+                undo.Push(() => loyaltyService.RedeemPointsAsync(previousCustomer, existing.PointsRedeemed, existing.Id));
+            }
 
-            rebuilt.StockReservedAt = DateTime.UtcNow;
+            await RedeemOrderPointsAsync(rebuilt, undo, cancellationToken);
 
-        }
+            if (reserveStock)
+            {
+                await ReserveStockForOrderAsync(rebuilt, cancellationToken);
+                undo.Push(() => ReleaseStockForOrderAsync(rebuilt, CancellationToken.None));
+                rebuilt.StockReserved = true;
+                rebuilt.StockReservedAt = DateTime.UtcNow;
+            }
 
+            return await orderRepository.UpdateAsync(rebuilt, cancellationToken);
+        });
 
-
-        var saved = await orderRepository.UpdateAsync(rebuilt, cancellationToken);
-
-
-
-        if (!string.IsNullOrWhiteSpace(request.CustomerId) && saved.PointsRedeemed > 0)
-
-            await loyaltyService.RedeemPointsAsync(request.CustomerId, saved.PointsRedeemed, saved.Id, cancellationToken);
-
-
+        if (!keepsPromotion && !string.IsNullOrWhiteSpace(existing.PromotionCode))
+            await promotionService.ReleaseUsageAsync(existing.PromotionCode, CancellationToken.None);
 
         return MapToResponse(saved);
-
     }
 
-
+    private async Task EnsureStockForUpdateAsync(Order existing, Order rebuilt, CancellationToken cancellationToken)
+    {
+        foreach (var group in rebuilt.Items.Where(i => i.ItemType == OrderItemType.Product).GroupBy(i => i.ItemId))
+        {
+            var product = await productRepository.GetByIdAsync(group.Key, cancellationToken)
+                ?? throw new NotFoundException($"Product '{group.Key}' not found.");
+            var held = existing.StockReserved
+                ? existing.Items.Where(i => i.ItemType == OrderItemType.Product && i.ItemId == group.Key).Sum(i => i.Quantity)
+                : 0;
+            if (product.Stock + held < group.Sum(i => i.Quantity))
+                throw new ValidationException("stock", $"Không đủ tồn kho cho '{product.Name}'.");
+        }
+    }
 
     public async Task<IReadOnlyList<OrderResponse>> ListServiceInvoicesAsync(
 
@@ -347,7 +314,7 @@ public sealed partial class OrderService
 
         PaymentMethod paymentMethod,
 
-        bool applyPromotionUsage,
+        bool promotionAlreadyCounted,
 
         Order? existingOrder,
 
@@ -427,7 +394,8 @@ public sealed partial class OrderService
 
         {
 
-            var promo = await promotionService.ValidateAsync(promoCode, afterManual, cancellationToken);
+            var promo = await promotionService.ValidateAsync(
+                promoCode, afterManual, cancellationToken, alreadyCounted: promotionAlreadyCounted);
 
             if (!promo.IsValid)
 
@@ -440,10 +408,6 @@ public sealed partial class OrderService
             promotionCode = promoCode.Trim().ToUpperInvariant();
 
 
-
-            if (applyPromotionUsage && promo.PromotionId is not null)
-
-                await promotionService.ApplyUsageAsync(promo.PromotionId, cancellationToken);
 
         }
 
@@ -467,7 +431,9 @@ public sealed partial class OrderService
 
 
 
-            var maxPoints = loyaltyService.CalculateMaxRedeemablePoints(customer.LoyaltyPoints, afterPromo);
+            // Points already spent on this invoice are returned before the new amount is taken.
+            var returned = existingOrder is not null && existingOrder.CustomerId == customerId ? existingOrder.PointsRedeemed : 0;
+            var maxPoints = loyaltyService.CalculateMaxRedeemablePoints(customer.LoyaltyPoints + returned, afterPromo);
 
             pointsRedeemed = Math.Min(pointsToRedeem, maxPoints);
 

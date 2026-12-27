@@ -73,6 +73,21 @@ public sealed class FirestoreOrderRepository(FirestoreDb db) : IOrderRepository
         return order;
     }
 
+    public Task<Order?> TryUpdateAsync(string id, Func<Order, bool> change, CancellationToken cancellationToken = default) =>
+        db.RunTransactionAsync(async transaction =>
+        {
+            var reference = Collection.Document(id);
+            var snapshot = await transaction.GetSnapshotAsync(reference, cancellationToken);
+            if (!snapshot.Exists) return null;
+
+            var order = MapFromDocument(snapshot.ConvertTo<OrderDocument>());
+            if (!change(order)) return null;
+
+            order.UpdatedAt = DateTime.UtcNow;
+            transaction.Set(reference, MapToDocument(order));
+            return order;
+        }, FirestoreTransactions.Options, cancellationToken);
+
     private static Order MapFromDocument(OrderDocument doc) =>
         new()
         {

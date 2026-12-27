@@ -65,6 +65,11 @@ function newLine(partial?: Partial<LineDraft>): LineDraft {
   }
 }
 
+function normalizePhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  return digits.length === 11 && digits.startsWith('84') ? `0${digits.slice(2)}` : digits
+}
+
 function lineSubtotal(line: LineDraft): number {
   const price = Number(line.unitPrice) || 0
   return price * Math.max(1, line.quantity)
@@ -190,7 +195,8 @@ export function ServiceInvoicesAdminPanel() {
       setAppointmentId(appt.id)
       setCustomerName(appt.customerName)
       setCustomerPhone(appt.customerPhone)
-      if (appt.customerId) setCustomerId(appt.customerId)
+      // Clear it for guests, or the invoice would credit the previously selected customer.
+      setCustomerId(appt.customerId ?? '')
 
       const prefill = buildInvoiceLinesFromAppointment(appt, services)
       if (prefill.length > 0) {
@@ -231,6 +237,10 @@ export function ServiceInvoicesAdminPanel() {
   const subtotalPreview = useMemo(() => lines.reduce((s, l) => s + lineSubtotal(l), 0), [lines])
   const discountPreview = Math.max(0, Number(manualDiscount) || 0)
   const totalPreview = Math.max(0, subtotalPreview - discountPreview)
+
+  const typedPhone = normalizePhone(customerPhone)
+  const samePhoneCustomers =
+    customerId || typedPhone.length < 9 ? [] : customers.filter((c) => normalizePhone(c.phone ?? '') === typedPhone)
 
   const applyCustomer = (id: string) => {
     setCustomerId(id)
@@ -417,12 +427,18 @@ export function ServiceInvoicesAdminPanel() {
           <strong className="text-ink-secondary">HD…</strong> (khác đơn shop <strong>DH…</strong>).
         </p>
         <p className="mt-2">
-          Đã thu (tất cả HD Paid):{' '}
-          <strong className="text-gold-500">{formatVnd(revenueSummary.paidServiceAllTime)}</strong>
-          {' · '}
-          Hôm nay: <strong className="text-ink-secondary">{formatVnd(revenueSummary.servicePaidToday)}</strong>
-          {' · '}
-          Chờ TT: <strong className="text-warning">{revenueSummary.pendingService}</strong> hóa đơn
+          {status || phoneFilter.trim() ? (
+            <>Đang lọc danh sách — chọn <strong className="text-ink-secondary">Tất cả</strong> và bỏ lọc SĐT để xem tổng đã thu.</>
+          ) : (
+            <>
+              Đã thu (tất cả HD Paid):{' '}
+              <strong className="text-gold-500">{formatVnd(revenueSummary.paidServiceAllTime)}</strong>
+              {' · '}
+              Hôm nay: <strong className="text-ink-secondary">{formatVnd(revenueSummary.servicePaidToday)}</strong>
+              {' · '}
+              Chờ TT: <strong className="text-warning">{revenueSummary.pendingService}</strong> hóa đơn
+            </>
+          )}
         </p>
         <p className="mt-2 text-xs text-ink-subtle">
           Quy tắc: giảm giá &gt;50% cần ghi chú nội bộ; giá dịch vụ &lt;75% bảng giá bị chặn; hóa đơn CK chờ quá 72h tự hủy;
@@ -502,6 +518,20 @@ export function ServiceInvoicesAdminPanel() {
             <input required className={adminInputClass} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
           </label>
         </div>
+
+        {samePhoneCustomers.length > 0 && (
+          <div className="space-y-2 rounded border border-edge p-3 text-xs text-ink-muted">
+            <p>Số này trùng với tài khoản dưới đây. Hỏi khách đúng tài khoản của họ rồi chọn để được tích điểm.</p>
+            <div className="flex flex-wrap gap-2">
+              {samePhoneCustomers.map((c) => (
+                <AdminButton key={c.id} onClick={() => applyCustomer(c.id)}>
+                  Chọn {c.name}
+                  {c.email ? ` · ${c.email}` : ''}
+                </AdminButton>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="space-y-3">
           <p className="text-xs uppercase tracking-widest text-ink-subtle">Dòng hóa đơn</p>
@@ -694,15 +724,34 @@ export function ServiceInvoicesAdminPanel() {
                       <AdminButton
                         variant="primary"
                         onClick={async () => {
-                          const u = await updateOrderStatus(inv.id, 'Paid')
-                          dismissNew(u.id)
-                          setInvoices((prev) => prev.map((o) => (o.id === u.id ? u : o)))
-                          setCreatedLink((c) => (c?.id === u.id ? null : c))
+                          try {
+                            const u = await updateOrderStatus(inv.id, 'Paid')
+                            dismissNew(u.id)
+                            setInvoices((prev) => prev.map((o) => (o.id === u.id ? u : o)))
+                            setCreatedLink((c) => (c?.id === u.id ? null : c))
+                          } catch (err) {
+                            alert(err instanceof Error ? err.message : 'Không thể xác nhận thanh toán')
+                          }
                         }}
                       >
                         Đã CK
                       </AdminButton>
                     </>
+                  )}
+                  {inv.status === 'Cancelled' && inv.paymentMethod === 'BankTransfer' && (
+                    <AdminButton
+                      onClick={async () => {
+                        if (!confirm(`Đã kiểm tra tài khoản và nhận đủ ${formatVnd(inv.totalAmount)} cho hóa đơn này?`)) return
+                        try {
+                          const u = await updateOrderStatus(inv.id, 'Paid')
+                          setInvoices((prev) => prev.map((o) => (o.id === u.id ? u : o)))
+                        } catch (err) {
+                          alert(err instanceof Error ? err.message : 'Không thể xác nhận thanh toán')
+                        }
+                      }}
+                    >
+                      Đã nhận tiền — mở lại
+                    </AdminButton>
                   )}
                 </div>
               </div>

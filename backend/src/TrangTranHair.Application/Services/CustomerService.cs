@@ -3,6 +3,7 @@ using TrangTranHair.Application.Exceptions;
 using TrangTranHair.Application.Interfaces;
 using Microsoft.Extensions.Logging;
 using TrangTranHair.Domain.Entities;
+using TrangTranHair.Domain.Enums;
 
 namespace TrangTranHair.Application.Services;
 
@@ -53,7 +54,7 @@ public sealed class CustomerService(
             response = Map(created);
         }
 
-        await orderService.LinkGuestOrdersAsync(response.Id, response.Phone, cancellationToken);
+        // The phone number typed here is unverified, so orders placed under it are not linked automatically.
         await loyaltyService.SyncMissedEarnsForCustomerAsync(response.Id, cancellationToken);
 
         var refreshed = await customerRepository.GetByIdAsync(response.Id, cancellationToken)
@@ -85,20 +86,26 @@ public sealed class CustomerService(
         return Map(updated);
     }
 
-    public async Task<IReadOnlyList<CustomerResponse>> ListAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<CustomerResponse>> ListAsync(bool syncWithAuth, CancellationToken cancellationToken = default)
     {
-        try
+        if (syncWithAuth)
         {
-            await ReconcileWithAuthAsync(cancellationToken);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "Customer sync with Firebase Auth failed; returning Firestore list only.");
+            try
+            {
+                await ReconcileWithAuthAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "Customer sync with Firebase Auth failed; returning Firestore list only.");
+            }
         }
 
         var customers = await customerRepository.GetAllAsync(cancellationToken);
         return customers.Select(Map).ToList();
     }
+
+    public Task<long> CountAsync(CancellationToken cancellationToken = default) =>
+        customerRepository.CountAsync(cancellationToken);
 
     public async Task<CustomerResponse> CreateByAdminAsync(AdminCustomerRequest request, CancellationToken cancellationToken = default)
     {
@@ -120,19 +127,48 @@ public sealed class CustomerService(
             Email = authUser.Email ?? email,
         }, cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(phone))
-            await orderService.LinkGuestOrdersAsync(created.Id, created.Phone, cancellationToken);
-
         return Map(created);
     }
 
-    public async Task<CustomerResponse> UpdateByAdminAsync(string id, AdminCustomerRequest request, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<GuestOrderResponse>> GetGuestOrdersAsync(string id, bool includeRetail, CancellationToken cancellationToken = default)
+    {
+        var customer = await customerRepository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Không tìm thấy khách hàng.");
+
+        return (await orderService.ListGuestOrdersAsync(customer.Phone, cancellationToken))
+            .Where(o => includeRetail || o.Kind != OrderKind.Retail)
+            .Select(o => new GuestOrderResponse(o.Id, o.Kind, o.PaymentCode, o.CustomerName, o.CustomerPhone, o.TotalAmount, o.Status, o.CreatedAt))
+            .ToList();
+    }
+
+    public async Task<LinkGuestOrdersResponse> LinkGuestOrdersAsync(string id, LinkGuestOrdersRequest request, bool includeRetail, string? adminUid, CancellationToken cancellationToken = default)
+    {
+        var requested = (request.OrderIds ?? []).ToHashSet(StringComparer.Ordinal);
+        var orderIds = (await GetGuestOrdersAsync(id, includeRetail, cancellationToken))
+            .Where(o => requested.Contains(o.Id))
+            .Select(o => o.Id)
+            .ToList();
+        if (orderIds.Count == 0)
+            throw new ValidationException("orderIds", "Chọn ít nhất một đơn cùng số điện thoại và chưa thuộc tài khoản nào.");
+
+        var linked = await orderService.LinkGuestOrdersAsync(id, orderIds, cancellationToken);
+        await loyaltyService.SyncMissedEarnsForCustomerAsync(id, cancellationToken);
+        logger.LogInformation("Admin {AdminUid} linked {Count} guest orders to customer {CustomerId}: {OrderIds}", adminUid, linked, id, string.Join(", ", orderIds));
+
+        var customer = await customerRepository.GetByIdAsync(id, cancellationToken);
+        return new LinkGuestOrdersResponse(linked, customer?.LoyaltyPoints ?? 0);
+    }
+
+    public async Task<CustomerResponse> UpdateByAdminAsync(string id, AdminCustomerRequest request, bool callerIsPlatformAdmin, CancellationToken cancellationToken = default)
     {
         var (name, phone, email) = ValidateAdminRequest(request);
         var customer = await customerRepository.GetByIdAsync(id, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy khách hàng.");
 
         var uid = string.IsNullOrWhiteSpace(customer.FirebaseUid) ? customer.Id : customer.FirebaseUid;
+        if (!callerIsPlatformAdmin && await IsStaffAccountAsync(uid, cancellationToken))
+            throw new ForbiddenException("Đây là tài khoản quản trị — chỉ Platform Admin được sửa.");
+
         await PushToAuthAsync(uid, email, name, cancellationToken);
 
         customer.Name = name;
@@ -145,6 +181,9 @@ public sealed class CustomerService(
     {
         var customer = await customerRepository.GetByIdAsync(id, cancellationToken);
         var uid = customer is null || string.IsNullOrWhiteSpace(customer.FirebaseUid) ? id : customer.FirebaseUid;
+
+        if (await IsStaffAccountAsync(uid, cancellationToken))
+            throw new ValidationException("id", "Đây là tài khoản quản trị — hãy thu hồi quyền trước khi xóa.");
 
         if (authDirectory.IsAvailable)
             await authDirectory.DeleteUserAsync(uid, cancellationToken);
@@ -202,6 +241,9 @@ public sealed class CustomerService(
         foreach (var uid in confirmedMissing)
             await customerRepository.DeleteAsync(customersByUid[uid].Id, cancellationToken);
     }
+
+    private async Task<bool> IsStaffAccountAsync(string uid, CancellationToken cancellationToken) =>
+        authDirectory.IsAvailable && (await authDirectory.GetByUidAsync(uid, cancellationToken))?.IsAdmin == true;
 
     private async Task PushToAuthAsync(string uid, string? email, string? displayName, CancellationToken cancellationToken)
     {

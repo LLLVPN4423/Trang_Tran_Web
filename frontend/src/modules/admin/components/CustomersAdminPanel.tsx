@@ -11,6 +11,7 @@ import type { CustomerResponse } from '@/shared/api/types'
 import { formatVnd } from '@/shared/api/types'
 import { useAuth } from '@/shared/auth/AuthProvider'
 import { ApiErrorState } from '@/shared/components/ApiErrorState'
+import { GuestOrdersPanel } from './GuestOrdersPanel'
 import { LoadingState } from '@/shared/components/LoadingState'
 
 const EMPTY_FORM: AdminCustomerRequest = { name: '', phone: '', email: '' }
@@ -24,6 +25,7 @@ export function CustomersAdminPanel() {
   const [editingId, setEditingId] = useState<string | 'new' | null>(null)
   const [form, setForm] = useState<AdminCustomerRequest>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [linking, setLinking] = useState<CustomerResponse | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -31,7 +33,7 @@ export function CustomersAdminPanel() {
     setLoading(true)
     setError(null)
     try {
-      setCustomers(await fetchAllCustomers())
+      setCustomers(await fetchAllCustomers({ sync: true }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi tải khách hàng')
     } finally {
@@ -173,6 +175,19 @@ export function CustomersAdminPanel() {
         </form>
       )}
 
+      {linking && (
+        <GuestOrdersPanel
+          key={linking.id}
+          customer={linking}
+          onClose={() => setLinking(null)}
+          onLinked={(count, points) => {
+            setNotice(`Đã nối ${count} đơn cho ${linking.name}. Điểm hiện tại: ${points}.`)
+            setLinking(null)
+            void load()
+          }}
+        />
+      )}
+
       <div className="overflow-x-auto">
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead>
@@ -201,6 +216,19 @@ export function CustomersAdminPanel() {
                     <button type="button" onClick={() => handleAdjust(c)} className="hover:text-gold-300">
                       Điều chỉnh điểm
                     </button>
+                    {c.phone && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotice(null)
+                          setLinking(c)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                        className="hover:text-gold-300"
+                      >
+                        Nối đơn cũ
+                      </button>
+                    )}
                     {canDelete && (
                       <button type="button" onClick={() => void handleDelete(c)} className="hover:text-danger">
                         Xóa

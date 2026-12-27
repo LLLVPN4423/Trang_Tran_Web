@@ -27,7 +27,7 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("public-writes", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            partitionKey: ClientAddress.RateLimitKey(httpContext.Connection.RemoteIpAddress),
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 30,
@@ -50,7 +50,10 @@ builder.Services.AddCors(options =>
                 if (originSet.Contains(origin)) return true;
                 if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
                 if (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return true;
-                if (uri.Host.EndsWith(".pages.dev", StringComparison.OrdinalIgnoreCase)) return true;
+                // Only this project's Pages site and its previews; anyone can create other *.pages.dev sites.
+                if (uri.Scheme == Uri.UriSchemeHttps &&
+                    (uri.Host.Equals("trangtran-hair.pages.dev", StringComparison.OrdinalIgnoreCase) ||
+                     uri.Host.EndsWith(".trangtran-hair.pages.dev", StringComparison.OrdinalIgnoreCase))) return true;
                 return false;
             })
             .AllowAnyHeader()
@@ -80,6 +83,7 @@ else
 
 TrangTranHair.Infrastructure.DependencyInjection.LogPersistenceDiagnostics(app.Logger, app.Configuration);
 
+app.UseCloudRunClientAddress();
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
 if (app.Environment.IsDevelopment())

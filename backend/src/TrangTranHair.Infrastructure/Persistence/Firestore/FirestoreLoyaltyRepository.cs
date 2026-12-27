@@ -30,14 +30,37 @@ public sealed class FirestoreLoyaltyRepository(FirestoreDb db) : ILoyaltyReposit
         return doc is null ? null : MapFrom(doc.ConvertTo<LoyaltyTransactionDocument>());
     }
 
-    public async Task<LoyaltyTransaction> CreateAsync(LoyaltyTransaction transaction, CancellationToken cancellationToken = default)
+    public Task<LoyaltyApplyResult> ApplyAsync(LoyaltyTransaction transaction, decimal spentDelta = 0, bool floorAtZero = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(transaction.Id))
             transaction.Id = Guid.NewGuid().ToString();
 
         transaction.CreatedAt = DateTime.UtcNow;
-        await Collection.Document(transaction.Id).SetAsync(MapTo(transaction), cancellationToken: cancellationToken);
-        return transaction;
+        var requested = transaction.Points;
+        var entry = Collection.Document(transaction.Id);
+        var customer = db.Collection("customers").Document(transaction.CustomerId);
+
+        return db.RunTransactionAsync(async tx =>
+        {
+            var customerSnapshot = await tx.GetSnapshotAsync(customer, cancellationToken);
+            if (!customerSnapshot.Exists) return LoyaltyApplyResult.CustomerNotFound;
+            if ((await tx.GetSnapshotAsync(entry, cancellationToken)).Exists) return LoyaltyApplyResult.AlreadyApplied;
+
+            var current = customerSnapshot.ConvertTo<CustomerDocument>();
+            var balance = current.LoyaltyPoints + requested;
+            if (balance < 0 && !floorAtZero) return LoyaltyApplyResult.InsufficientPoints;
+
+            balance = Math.Max(0, balance);
+            transaction.Points = balance - current.LoyaltyPoints;
+            tx.Update(customer, new Dictionary<string, object>
+            {
+                [nameof(CustomerDocument.LoyaltyPoints)] = balance,
+                [nameof(CustomerDocument.TotalSpent)] = current.TotalSpent + (double)spentDelta,
+                [nameof(CustomerDocument.UpdatedAt)] = FirestoreMapper.ToTimestamp(transaction.CreatedAt),
+            });
+            tx.Create(entry, MapTo(transaction));
+            return LoyaltyApplyResult.Applied;
+        }, FirestoreTransactions.Options, cancellationToken);
     }
 
     private static LoyaltyTransaction MapFrom(LoyaltyTransactionDocument doc) =>

@@ -39,6 +39,18 @@ public sealed class InMemoryOrderRepository : IOrderRepository
         return Task.FromResult(order);
     }
 
+    public Task<Order?> TryUpdateAsync(string id, Func<Order, bool> change, CancellationToken cancellationToken = default)
+    {
+        if (!_store.TryGetValue(id, out var order)) return Task.FromResult<Order?>(null);
+
+        lock (order)
+        {
+            if (!change(order)) return Task.FromResult<Order?>(null);
+            order.UpdatedAt = DateTime.UtcNow;
+            return Task.FromResult<Order?>(order);
+        }
+    }
+
     public Task<IReadOnlyList<Order>> GetAllAsync(
         OrderStatus? status = null,
         string? phone = null,

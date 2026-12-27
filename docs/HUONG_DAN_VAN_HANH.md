@@ -65,7 +65,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A[/login — tài khoản admin/] --> B[/admin — Tổng quan/]
-    B --> C[Đơn Pending mới\nlive refresh 3 giây]
+    B --> C[Đơn Pending mới\ntự kiểm tra mỗi 15 giây]
     C --> D[Đối sao kê: mã DH + đúng số tiền]
     D --> E[Bấm Paid]
     B --> F[Lịch hẹn Pending]
@@ -102,7 +102,9 @@ flowchart TD
 
 - **Tích điểm:** 1 điểm / 10.000đ (sau khi đơn Paid)
 - **Đổi điểm:** 100 điểm = 10.000đ (phải đăng nhập trước checkout)
-- **Giữ tồn sản phẩm:** 15 phút — hết hạn đơn tự hủy, hoàn kho
+- **Giữ tồn sản phẩm:** 15 phút — hết hạn đơn tự hủy, hoàn kho (hóa đơn dịch vụ: 72 giờ)
+- **Khách chuyển khoản trễ, đơn đã tự hủy:** mở đơn đã hủy → **Đã nhận tiền — mở lại đơn** (cần còn đủ hàng)
+- **Khách từng mua khi chưa đăng nhập:** Admin → Khách hàng → **Nối đơn cũ**. Gọi lại số điện thoại để chắc chắn đúng khách rồi mới nối
 
 ---
 

@@ -28,7 +28,7 @@ export function AdminLiveBadge({
         {refreshing && <span className="text-ink-subtle">· đang cập nhật</span>}
       </span>
 
-      <span>Cập nhật {timeLabel}</span>
+      <span>Cập nhật {timeLabel} · tự kiểm tra mỗi 15 giây</span>
 
       {newCount > 0 && (
         <button

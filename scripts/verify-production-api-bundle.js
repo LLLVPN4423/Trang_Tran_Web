@@ -34,7 +34,7 @@ if (!fs.existsSync(indexPath)) {
 
 const html = fs.readFileSync(indexPath, 'utf8')
 
-const jsRef = html.match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1]
+const jsRef = html.match(/src="(\/assets\/(?:[\w-]+\/)?index-[^"]+\.js)"/)?.[1]
 
 if (!jsRef) {
 

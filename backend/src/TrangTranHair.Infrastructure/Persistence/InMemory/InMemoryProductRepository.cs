@@ -34,6 +34,19 @@ public sealed class InMemoryProductRepository : IProductRepository
         return Task.FromResult(product);
     }
 
+    public Task<bool> TryAdjustStockAsync(string id, int delta, CancellationToken cancellationToken = default)
+    {
+        if (!_store.TryGetValue(id, out var product)) return Task.FromResult(false);
+
+        lock (product)
+        {
+            if (delta < 0 && product.Stock + delta < 0) return Task.FromResult(false);
+            product.Stock += delta;
+            product.UpdatedAt = DateTime.UtcNow;
+            return Task.FromResult(true);
+        }
+    }
+
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
         _store.TryRemove(id, out _);

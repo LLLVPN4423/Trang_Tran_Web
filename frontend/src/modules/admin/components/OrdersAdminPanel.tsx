@@ -356,6 +356,25 @@ export function OrdersAdminPanel() {
                       </button>
                     </div>
                   )}
+
+                  {order.status === 'Cancelled' && normalizePaymentMethod(order.paymentMethod) === 'BankTransfer' && (
+                    <div className="mt-4 space-y-1">
+                      <p className="text-xs text-ink-subtle">
+                        Đơn tự hủy khi quá thời gian giữ hàng. Nếu tiền đã vào tài khoản, bạn vẫn xác nhận được khi còn hàng.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={updatingId === order.id}
+                        onClick={() => {
+                          if (confirm(`Đã kiểm tra tài khoản và nhận đủ ${formatVnd(order.totalAmount)} cho đơn này?`))
+                            void handleStatusChange(order.id, 'Paid')
+                        }}
+                        className="text-xs text-success hover:underline disabled:opacity-50"
+                      >
+                        Đã nhận tiền — mở lại đơn
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </article>

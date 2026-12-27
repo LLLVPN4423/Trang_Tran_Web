@@ -5,7 +5,7 @@ import { PageLayout } from '@/shared/components/PageLayout'
 import { LoadingState } from '@/shared/components/LoadingState'
 import { ApiErrorState } from '@/shared/components/ApiErrorState'
 import {
-  fetchAllCustomers,
+  fetchCustomerCount,
   fetchAppointments,
   fetchOrders,
   fetchServiceInvoices,
@@ -17,7 +17,7 @@ import {
 import { formatVnd } from '@/shared/api/types'
 import { AdminNotificationBell } from './components/AdminNotificationBell'
 import { AdminLiveBadge } from './components/AdminLiveBadge'
-import { useAdminPoll } from './hooks/useAdminLiveRefresh'
+import { adminChangeFeed, useAdminChanges } from './hooks/useAdminLiveRefresh'
 import { useRetailCommerce } from '@/shared/commerce/RetailCommerceProvider'
 
 const TITLES: Record<string, string> = {
@@ -124,8 +124,10 @@ export function AdminOverview() {
   const [error, setError] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const hasLoadedRef = useRef(false)
+  const requestRef = useRef(0)
 
   const loadStats = useCallback(async (showSpinner = true) => {
+    const request = ++requestRef.current
     const isFirst = !hasLoadedRef.current
     if (isFirst && showSpinner) setLoading(true)
     else if (showSpinner) setRefreshing(true)
@@ -139,8 +141,9 @@ export function AdminOverview() {
         includeRetail ? fetchOrders({ kind: 'Retail', live: !showSpinner }) : Promise.resolve([]),
         fetchServiceInvoices({ live: !showSpinner }),
         fetchAppointments(undefined, { live: !showSpinner }),
-        fetchAllCustomers(),
+        fetchCustomerCount(),
       ])
+      if (request !== requestRef.current) return
       const rev = finalizeBreakdown(
         computeRevenueBreakdown(retailOrders ?? [], serviceInvoices ?? []),
       )
@@ -149,7 +152,7 @@ export function AdminOverview() {
         pendingRetail: rev.pendingRetail,
         pendingServiceInvoices: rev.pendingService,
         pendingAppointments: (appointments ?? []).filter((a) => a.status === 'Pending').length,
-        customers: (customers ?? []).length,
+        customers,
         revenueTodayTotal,
         revenueTodayService: rev.servicePaidToday,
         revenueTodayRetail: rev.retailPaidToday,
@@ -157,19 +160,29 @@ export function AdminOverview() {
       hasLoadedRef.current = true
       setLastUpdated(new Date())
     } catch (err) {
+      if (request !== requestRef.current) return
+      adminChangeFeed.markStale()
       const message = err instanceof Error ? err.message : 'Không tải được dữ liệu admin'
       if (!hasLoadedRef.current || showSpinner) setError(message)
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (request === requestRef.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [adminRole, retailOrderingOnline])
 
   useEffect(() => {
-    void loadStats(true)
+    let cancelled = false
+    void adminChangeFeed.ready().then(() => {
+      if (!cancelled) void loadStats(true)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [loadStats])
 
-  useAdminPoll(() => loadStats(false), 'overview')
+  useAdminChanges(() => loadStats(false))
 
   if (error && !hasLoadedRef.current) {
     return <ApiErrorState message={error} onRetry={() => loadStats(true)} />

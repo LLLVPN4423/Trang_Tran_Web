@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiClient } from '@/shared/api/client'
 import {
   fetchAppointments,
@@ -9,7 +9,7 @@ import {
   appointmentsMissingInvoice,
   computeRevenueBreakdown,
 } from '@/modules/admin/lib/salonRevenue'
-import { useAdminPoll } from './useAdminLiveRefresh'
+import { adminChangeFeed, useAdminChanges } from './useAdminLiveRefresh'
 import { useRetailCommerce } from '@/shared/commerce/RetailCommerceProvider'
 
 export type AdminNotificationItem = {
@@ -26,7 +26,10 @@ export function useAdminNotifications() {
   const [items, setItems] = useState<AdminNotificationItem[]>([])
   const [loading, setLoading] = useState(false)
 
+  const requestRef = useRef(0)
+
   const load = useCallback(async () => {
+    const request = ++requestRef.current
     setLoading(true)
     try {
       const [appointments, serviceInvoices, retailOrders, healthRes] = await Promise.all([
@@ -94,19 +97,26 @@ export function useAdminNotifications() {
         })
       }
 
-      setItems(next)
+      if (request === requestRef.current) setItems(next)
     } catch {
-      setItems([])
+      // Keep the last known notifications; the next check retries.
+      if (request === requestRef.current) adminChangeFeed.markStale()
     } finally {
-      setLoading(false)
+      if (request === requestRef.current) setLoading(false)
     }
   }, [retailOrderingOnline])
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+    void adminChangeFeed.ready().then(() => {
+      if (!cancelled) void load()
+    })
+    return () => {
+      cancelled = true
+    }
   }, [load])
 
-  useAdminPoll(() => load(), 'notifications')
+  useAdminChanges(load)
 
   return { items, loading, reload: load }
 }

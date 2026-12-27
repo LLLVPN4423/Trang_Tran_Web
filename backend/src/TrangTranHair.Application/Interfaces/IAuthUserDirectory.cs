@@ -19,6 +19,8 @@ public interface IAuthUserDirectory
 
     Task<AuthUserInfo?> GetByEmailAsync(string email, CancellationToken cancellationToken = default);
 
+    Task<AuthUserInfo?> GetByUidAsync(string uid, CancellationToken cancellationToken = default);
+
     Task<AuthUserInfo> CreateUserAsync(string email, string displayName, CancellationToken cancellationToken = default);
 
     /// <summary>Null arguments are left unchanged. Missing users are ignored.</summary>

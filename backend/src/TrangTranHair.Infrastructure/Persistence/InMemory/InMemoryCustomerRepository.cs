@@ -41,6 +41,9 @@ public sealed class InMemoryCustomerRepository : ICustomerRepository
     public Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Customer>>(_store.Values.OrderBy(c => c.Name).ToList());
 
+    public Task<long> CountAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult((long)_store.Count);
+
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
         _store.TryRemove(id, out _);
@@ -86,6 +89,19 @@ public sealed class InMemoryPromotionRepository : IPromotionRepository
         return Task.FromResult(promotion);
     }
 
+    public Task<bool> TryAdjustUsageAsync(string id, int delta, bool enforceLimit, CancellationToken cancellationToken = default)
+    {
+        if (!_store.TryGetValue(id, out var promotion)) return Task.FromResult(false);
+
+        lock (promotion)
+        {
+            var used = Math.Max(0, promotion.UsedCount + delta);
+            if (enforceLimit && delta > 0 && promotion.MaxUses is not null && used > promotion.MaxUses) return Task.FromResult(false);
+            promotion.UsedCount = used;
+            return Task.FromResult(true);
+        }
+    }
+
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
         _store.TryRemove(id, out _);
@@ -93,7 +109,7 @@ public sealed class InMemoryPromotionRepository : IPromotionRepository
     }
 }
 
-public sealed class InMemoryLoyaltyRepository : ILoyaltyRepository
+public sealed class InMemoryLoyaltyRepository(ICustomerRepository customers) : ILoyaltyRepository
 {
     private readonly ConcurrentDictionary<string, LoyaltyTransaction> _store = new();
 
@@ -113,13 +129,29 @@ public sealed class InMemoryLoyaltyRepository : ILoyaltyRepository
         return Task.FromResult(tx);
     }
 
-    public Task<LoyaltyTransaction> CreateAsync(LoyaltyTransaction transaction, CancellationToken cancellationToken = default)
+    public async Task<LoyaltyApplyResult> ApplyAsync(LoyaltyTransaction transaction, decimal spentDelta = 0, bool floorAtZero = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(transaction.Id))
             transaction.Id = Guid.NewGuid().ToString();
 
-        transaction.CreatedAt = DateTime.UtcNow;
-        _store[transaction.Id] = transaction;
-        return Task.FromResult(transaction);
+        var customer = await customers.GetByIdAsync(transaction.CustomerId, cancellationToken);
+        if (customer is null) return LoyaltyApplyResult.CustomerNotFound;
+
+        lock (_store)
+        {
+            if (_store.ContainsKey(transaction.Id)) return LoyaltyApplyResult.AlreadyApplied;
+
+            var balance = customer.LoyaltyPoints + transaction.Points;
+            if (balance < 0 && !floorAtZero) return LoyaltyApplyResult.InsufficientPoints;
+
+            balance = Math.Max(0, balance);
+            transaction.Points = balance - customer.LoyaltyPoints;
+            transaction.CreatedAt = DateTime.UtcNow;
+            customer.LoyaltyPoints = balance;
+            customer.TotalSpent += spentDelta;
+            customer.UpdatedAt = transaction.CreatedAt;
+            _store[transaction.Id] = transaction;
+            return LoyaltyApplyResult.Applied;
+        }
     }
 }

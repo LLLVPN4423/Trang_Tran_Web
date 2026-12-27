@@ -38,6 +38,7 @@ public static class DependencyInjection
             services.AddSingleton<ISiteContentRepository, FirestoreSiteContentRepository>();
             services.AddSingleton<ICommerceSettingsRepository, FirestoreCommerceSettingsRepository>();
             services.AddSingleton<IPrivacyRequestRepository, FirestorePrivacyRequestRepository>();
+            services.AddSingleton<IAdminChangeTracker, FirestoreAdminChangeTracker>();
         }
         else
         {
@@ -54,6 +55,7 @@ public static class DependencyInjection
             services.AddSingleton<ISiteContentRepository, InMemorySiteContentRepository>();
             services.AddSingleton<ICommerceSettingsRepository, InMemoryCommerceSettingsRepository>();
             services.AddSingleton<IPrivacyRequestRepository, InMemoryPrivacyRequestRepository>();
+            services.AddSingleton<IAdminChangeTracker, InMemoryAdminChangeTracker>();
         }
 
         return services;

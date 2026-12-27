@@ -319,9 +319,32 @@ export async function updateCustomerMe(request: UpdateCustomerRequest): Promise<
   return data
 }
 
-export async function fetchAllCustomers(): Promise<CustomerResponse[]> {
-  const { data } = await apiClient.get<CustomerResponse[]>('/api/customers')
+/** `sync` reconciles with Firebase Authentication first — slow, only the Customers page needs it. */
+export async function fetchAllCustomers(options?: { sync?: boolean }): Promise<CustomerResponse[]> {
+  const { data } = await apiClient.get<CustomerResponse[]>('/api/customers', {
+    params: options?.sync ? { sync: true } : undefined,
+  })
   return data
+}
+
+export async function fetchCustomerCount(): Promise<number> {
+  try {
+    const { data } = await apiClient.get<{ count: number }>('/api/customers/count')
+    return data.count
+  } catch {
+    // API version without /count (mid-deploy): count the list instead.
+    return (await fetchAllCustomers()).length
+  }
+}
+
+/** Opaque value that changes when appointments, orders or customers change. */
+export async function fetchAdminChangeVersion(): Promise<string> {
+  const { data } = await apiClient.get<{ version?: string }>('/api/admin/changes', {
+    params: { _t: Date.now() },
+    timeout: 10_000,
+  })
+  if (typeof data?.version !== 'string') throw new Error('Invalid admin change version')
+  return data.version
 }
 
 export type AdminCustomerRequest = { name: string; phone: string; email: string }
@@ -338,6 +361,28 @@ export async function updateCustomerByAdmin(id: string, request: AdminCustomerRe
 
 export async function deleteCustomerByAdmin(id: string): Promise<void> {
   await apiClient.delete(`/api/customers/${encodeURIComponent(id)}`)
+}
+
+/** Order placed without an account, under a customer's phone number. */
+export type GuestOrder = Pick<
+  OrderResponse,
+  'id' | 'kind' | 'paymentCode' | 'customerName' | 'customerPhone' | 'totalAmount' | 'status' | 'createdAt'
+>
+
+export async function fetchGuestOrders(customerId: string): Promise<GuestOrder[]> {
+  const { data } = await apiClient.get<GuestOrder[]>(`/api/customers/${encodeURIComponent(customerId)}/guest-orders`)
+  return data
+}
+
+export async function linkGuestOrders(
+  customerId: string,
+  orderIds: string[],
+): Promise<{ linked: number; loyaltyPoints: number }> {
+  const { data } = await apiClient.post<{ linked: number; loyaltyPoints: number }>(
+    `/api/customers/${encodeURIComponent(customerId)}/guest-orders`,
+    { orderIds },
+  )
+  return data
 }
 
 export async function createPrivacyRequest(

@@ -14,6 +14,8 @@ public sealed class SePayWebhookHandler(
     IConfiguration configuration,
     ILogger<SePayWebhookHandler> logger) : ISePayWebhookHandler
 {
+    private const int MinSecretLength = 24;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -25,20 +27,15 @@ public sealed class SePayWebhookHandler(
         string? timestamp,
         CancellationToken cancellationToken = default)
     {
+        if (!TryGetSecret(out var secret))
+            return new SePayWebhookResult(false, "Not found.", 404);
+
         if (string.IsNullOrWhiteSpace(rawBody))
             return new SePayWebhookResult(false, "Empty body.", 400);
 
-        var secret = configuration["SePay:WebhookSecret"];
-        if (!string.IsNullOrWhiteSpace(secret))
-        {
-            var validation = ValidateSignature(rawBody, signature, timestamp, secret);
-            if (!validation.Success)
-                return validation;
-        }
-        else
-        {
-            logger.LogWarning("SePay webhook secret not configured — signature validation skipped (dev only).");
-        }
+        var validation = ValidateSignature(rawBody, signature, timestamp, secret);
+        if (!validation.Success)
+            return validation;
 
         SePayWebhookPayload? payload;
         try
@@ -82,6 +79,23 @@ public sealed class SePayWebhookHandler(
         logger.LogInformation("Order {OrderId} marked as paid via SePay transaction {TxId}", order.Id, payload.Id);
 
         return new SePayWebhookResult(true, "Payment confirmed.");
+    }
+
+    /// <summary>
+    /// Payments are confirmed by staff (VietQR), so this webhook is closed unless SePay:Enabled is
+    /// true AND a private secret is set. Sample values from this public repository never count.
+    /// </summary>
+    private bool TryGetSecret(out string secret)
+    {
+        secret = configuration["SePay:WebhookSecret"]?.Trim() ?? string.Empty;
+        if (!string.Equals(configuration["SePay:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (secret.Length >= MinSecretLength && !secret.Contains("webhook-secret", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        logger.LogError("SePay webhook is enabled but its secret is missing, too short or a published sample — staying closed.");
+        return false;
     }
 
     private static SePayWebhookResult ValidateSignature(string rawBody, string? signature, string? timestamp, string secret)

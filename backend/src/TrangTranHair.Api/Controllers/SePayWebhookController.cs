@@ -8,7 +8,7 @@ namespace TrangTranHair.Api.Controllers;
 public class SePayWebhookController(ISePayWebhookHandler handler) : ControllerBase
 {
     [HttpPost]
-    [DisableRequestSizeLimit]
+    [RequestSizeLimit(64 * 1024)]
     public async Task<IActionResult> Handle(CancellationToken ct)
     {
         Request.EnableBuffering();

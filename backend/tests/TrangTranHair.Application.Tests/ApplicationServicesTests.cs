@@ -31,7 +31,7 @@ public class LoyaltyServiceTests
     public async Task EarnPointsForOrder_is_idempotent()
     {
         var customers = new InMemoryCustomerRepository();
-        var loyalty = new InMemoryLoyaltyRepository();
+        var loyalty = new InMemoryLoyaltyRepository(customers);
         var orders = new InMemoryOrderRepository();
         var service = new LoyaltyService(customers, loyalty, orders);
 
@@ -53,10 +53,10 @@ public class LoyaltyServiceTests
     }
 
     [Fact]
-    public async Task SyncMissedEarns_backfills_paid_orders_by_phone()
+    public async Task SyncMissedEarns_backfills_only_orders_of_the_account()
     {
         var customers = new InMemoryCustomerRepository();
-        var loyalty = new InMemoryLoyaltyRepository();
+        var loyalty = new InMemoryLoyaltyRepository(customers);
         var orders = new InMemoryOrderRepository();
         var service = new LoyaltyService(customers, loyalty, orders);
 
@@ -70,7 +70,8 @@ public class LoyaltyServiceTests
 
         await orders.CreateAsync(new Order
         {
-            Id = "order-guest",
+            Id = "order-own",
+            CustomerId = "user-2",
             CustomerPhone = "0902222222",
             CustomerName = "Guest Later",
             TotalAmount = 30_000m,
@@ -79,56 +80,24 @@ public class LoyaltyServiceTests
             AccessToken = AccessTokenGenerator.Create(),
         });
 
+        // Same phone but placed without an account: the phone is not proof of ownership.
+        await orders.CreateAsync(new Order
+        {
+            Id = "order-guest",
+            CustomerPhone = "0902222222",
+            CustomerName = "Someone",
+            TotalAmount = 90_000m,
+            Status = OrderStatus.Paid,
+            PaymentCode = "DH87654321",
+            AccessToken = AccessTokenGenerator.Create(),
+        });
+
         var synced = await service.SyncMissedEarnsForCustomerAsync("user-2");
         var summary = await service.GetSummaryAsync("user-2");
 
         Assert.Equal(1, synced);
         Assert.Equal(3, summary.Points);
-    }
-}
-
-public class OrderServiceLinkTests
-{
-    [Fact]
-    public async Task LinkGuestOrders_assigns_customer_id_by_phone()
-    {
-        var services = new InMemoryServiceRepository();
-        var products = new InMemoryProductRepository();
-        var orders = new InMemoryOrderRepository();
-        var promotions = new InMemoryPromotionRepository();
-        var customers = new InMemoryCustomerRepository();
-        var loyaltyRepo = new InMemoryLoyaltyRepository();
-        var loyalty = new LoyaltyService(customers, loyaltyRepo, orders);
-        var promotionService = new PromotionService(promotions);
-        var commerceRepo = new InMemoryCommerceSettingsRepository();
-        commerceRepo.SetRetailOrderingOnlineAsync(true).GetAwaiter().GetResult();
-        var commerce = new CommerceSettingsService(commerceRepo);
-        var orderService = new OrderService(
-            products,
-            services,
-            orders,
-            promotionService,
-            loyalty,
-            customers,
-            new InMemoryAppointmentRepository(),
-            commerce);
-
-        await orders.CreateAsync(new Order
-        {
-            Id = "guest-order",
-            CustomerName = "A",
-            CustomerPhone = "0903333333",
-            TotalAmount = 10_000m,
-            Status = OrderStatus.Pending,
-            PaymentCode = "DHABCDEFGH",
-            AccessToken = AccessTokenGenerator.Create(),
-        });
-
-        var linked = await orderService.LinkGuestOrdersAsync("user-3", "0903333333");
-        var order = await orders.GetByIdAsync("guest-order");
-
-        Assert.Equal(1, linked);
-        Assert.Equal("user-3", order!.CustomerId);
+        Assert.Null((await orders.GetByIdAsync("order-guest"))!.CustomerId);
     }
 }
 

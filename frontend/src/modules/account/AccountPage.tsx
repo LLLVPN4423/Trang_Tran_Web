@@ -493,6 +493,12 @@ function OrdersSection({
         <p className="text-ink-subtle">Bạn chưa có đơn hàng nào.</p>
       )}
 
+      {!loading && !error && (
+        <p className="text-xs text-ink-subtle">
+          Đơn đặt khi chưa đăng nhập không tự hiện ở đây. Gọi hoặc nhắn Zalo cho salon để được nối đơn và cộng điểm.
+        </p>
+      )}
+
       <div className="space-y-4">
         {orders.map((order) => (
           <OrderCard key={order.id} order={order} rules={rules} />

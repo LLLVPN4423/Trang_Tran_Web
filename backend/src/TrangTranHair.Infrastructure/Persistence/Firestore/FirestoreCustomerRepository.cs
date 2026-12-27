@@ -6,6 +6,15 @@ namespace TrangTranHair.Infrastructure.Persistence.Firestore;
 
 public sealed class FirestoreCustomerRepository(FirestoreDb db) : ICustomerRepository
 {
+    // A profile edit must not write back a points balance read before someone else changed it.
+    private static readonly SetOptions ProfileFields = SetOptions.MergeFields(
+        nameof(CustomerDocument.FirebaseUid),
+        nameof(CustomerDocument.Name),
+        nameof(CustomerDocument.Phone),
+        nameof(CustomerDocument.Email),
+        nameof(CustomerDocument.CreatedAt),
+        nameof(CustomerDocument.UpdatedAt));
+
     private CollectionReference Collection => db.Collection("customers");
 
     public async Task<Customer?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
@@ -35,7 +44,7 @@ public sealed class FirestoreCustomerRepository(FirestoreDb db) : ICustomerRepos
     public async Task<Customer> UpdateAsync(Customer customer, CancellationToken cancellationToken = default)
     {
         customer.UpdatedAt = DateTime.UtcNow;
-        await Collection.Document(customer.Id).SetAsync(MapTo(customer), cancellationToken: cancellationToken);
+        await db.SetFieldsAsync(Collection.Document(customer.Id), MapTo(customer), ProfileFields, cancellationToken);
         return customer;
     }
 
@@ -46,6 +55,12 @@ public sealed class FirestoreCustomerRepository(FirestoreDb db) : ICustomerRepos
             .Select(d => MapFrom(d.ConvertTo<CustomerDocument>()))
             .OrderBy(c => c.Name)
             .ToList();
+    }
+
+    public async Task<long> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var snapshot = await Collection.Count().GetSnapshotAsync(cancellationToken);
+        return snapshot.Count ?? 0;
     }
 
     public async Task DeleteAsync(string id, CancellationToken cancellationToken = default) =>

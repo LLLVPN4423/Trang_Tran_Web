@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { fetchAdminChangeVersion } from '@/shared/api/endpoints'
+import { createAdminChangeFeed } from '../lib/adminChangeFeed'
 
-export const ADMIN_LIVE_POLL_MS = 3000
+export const adminChangeFeed = createAdminChangeFeed(
+  fetchAdminChangeVersion,
+  () => document.visibilityState === 'hidden',
+)
 
 type LiveRefreshState<T extends { id: string }> = {
   items: T[]
@@ -28,10 +33,12 @@ export function useAdminLiveRefresh<T extends { id: string }>(
 
   const knownIdsRef = useRef<Set<string>>(new Set())
   const hasLoadedRef = useRef(false)
+  const requestRef = useRef(0)
   const fetchRef = useRef(fetchFn)
   fetchRef.current = fetchFn
 
   const refresh = useCallback(async (showSpinner = false) => {
+    const request = ++requestRef.current
     const isFirst = !hasLoadedRef.current
     if (isFirst || showSpinner) {
       if (isFirst) setInitialLoading(true)
@@ -52,6 +59,9 @@ export function useAdminLiveRefresh<T extends { id: string }>(
         }
       }
 
+      // A newer request owns the screen; an older, slower answer must not overwrite it.
+      if (request !== requestRef.current) return
+
       if (!hasLoadedRef.current) {
         knownIdsRef.current = new Set(data.map((d) => d.id))
         hasLoadedRef.current = true
@@ -71,13 +81,17 @@ export function useAdminLiveRefresh<T extends { id: string }>(
       setLastUpdated(new Date())
       setError(null)
     } catch (err) {
+      if (request !== requestRef.current) return
+      adminChangeFeed.markStale()
       const message = err instanceof Error ? err.message : 'Lỗi tải dữ liệu'
       if (!hasLoadedRef.current || showSpinner) {
         setError(message)
       }
     } finally {
-      setInitialLoading(false)
-      setRefreshing(false)
+      if (request === requestRef.current) {
+        setInitialLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [])
 
@@ -85,28 +99,16 @@ export function useAdminLiveRefresh<T extends { id: string }>(
     hasLoadedRef.current = false
     knownIdsRef.current = new Set()
     setNewIds(new Set())
-    void refresh(true)
+    let cancelled = false
+    void adminChangeFeed.ready().then(() => {
+      if (!cancelled) void refresh(true)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [resetKey, refresh])
 
-  useEffect(() => {
-    const tick = () => {
-      if (document.visibilityState === 'hidden') return
-      void refresh(false)
-    }
-
-    const interval = setInterval(tick, ADMIN_LIVE_POLL_MS)
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') void refresh(false)
-    }
-    window.addEventListener('focus', tick)
-    document.addEventListener('visibilitychange', onVisibility)
-
-    return () => {
-      clearInterval(interval)
-      window.removeEventListener('focus', tick)
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [refresh, resetKey])
+  useAdminChanges(() => refresh(false))
 
   const dismissNew = useCallback((id: string) => {
     setNewIds((prev) => {
@@ -133,31 +135,21 @@ export function useAdminLiveRefresh<T extends { id: string }>(
   }
 }
 
-export function useAdminPoll(
-  callback: () => void | Promise<void>,
-  resetKey: string,
-  intervalMs = ADMIN_LIVE_POLL_MS,
-) {
+/** Runs the callback when admin data changed on the server (see adminChangeFeed). */
+export function useAdminChanges(callback: () => void | Promise<void>) {
   const callbackRef = useRef(callback)
   callbackRef.current = callback
 
   useEffect(() => {
-    const tick = () => {
-      if (document.visibilityState === 'hidden') return
-      void callbackRef.current()
-    }
-
-    const interval = setInterval(tick, intervalMs)
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') void callbackRef.current()
-    }
-    window.addEventListener('focus', tick)
-    document.addEventListener('visibilitychange', onVisibility)
+    const unsubscribe = adminChangeFeed.subscribe(() => void callbackRef.current())
+    const checkNow = () => void adminChangeFeed.check()
+    window.addEventListener('focus', checkNow)
+    document.addEventListener('visibilitychange', checkNow)
 
     return () => {
-      clearInterval(interval)
-      window.removeEventListener('focus', tick)
-      document.removeEventListener('visibilitychange', onVisibility)
+      unsubscribe()
+      window.removeEventListener('focus', checkNow)
+      document.removeEventListener('visibilitychange', checkNow)
     }
-  }, [resetKey, intervalMs])
+  }, [])
 }

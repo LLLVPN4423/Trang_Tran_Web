@@ -50,22 +50,21 @@ public sealed class LoyaltyService(
         var customer = await ResolveCustomerAsync(customerId, cancellationToken);
         if (customer is null) return 0;
 
+        // Only orders already tied to this account. A phone number is not proof of ownership:
+        // orders placed without an account are linked by staff (see CustomerService.LinkGuestOrdersAsync).
         var paidOrders = await GetPaidOrdersForCustomerAsync(customer, cancellationToken);
+        if (paidOrders.Count == 0) return 0;
+
+        var counted = (await loyaltyRepository.GetByCustomerIdAsync(customer.Id, cancellationToken))
+            .Where(t => t.Type == LoyaltyTransactionType.Earn)
+            .Select(t => t.OrderId)
+            .ToHashSet();
         var synced = 0;
 
-        foreach (var order in paidOrders)
+        foreach (var order in paidOrders.Where(o => !counted.Contains(o.Id)))
         {
-            if (await loyaltyRepository.GetEarnByOrderIdAsync(order.Id, cancellationToken) is not null)
-                continue;
-
-            if (string.IsNullOrWhiteSpace(order.CustomerId))
-            {
-                order.CustomerId = customer.Id;
-                await orderRepository.UpdateAsync(order, cancellationToken);
-            }
-
-            await EarnPointsForOrderAsync(customer.Id, order.Id, order.TotalAmount, cancellationToken);
-            synced++;
+            if (await EarnPointsForOrderAsync(customer.Id, order.Id, order.TotalAmount, cancellationToken))
+                synced++;
         }
 
         return synced;
@@ -75,90 +74,77 @@ public sealed class LoyaltyService(
     {
         if (points <= 0) return 0;
 
-        var customer = await customerRepository.GetByIdAsync(customerId, cancellationToken)
-            ?? throw new NotFoundException("Customer not found.");
-
-        if (points > customer.LoyaltyPoints)
-            throw new ValidationException("pointsToRedeem", "Không đủ điểm tích lũy.");
-
         if (points % RedeemRatePoints != 0)
             throw new ValidationException("pointsToRedeem", $"Điểm đổi phải chia hết cho {RedeemRatePoints}.");
 
-        customer.LoyaltyPoints -= points;
-        await customerRepository.UpdateAsync(customer, cancellationToken);
-
-        await loyaltyRepository.CreateAsync(new LoyaltyTransaction
+        var result = await loyaltyRepository.ApplyAsync(new LoyaltyTransaction
         {
             CustomerId = customerId,
             OrderId = orderId,
             Type = LoyaltyTransactionType.Redeem,
             Points = -points,
             Description = $"Đổi {points} điểm cho đơn {orderId}",
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken);
 
-        return points;
+        return result switch
+        {
+            LoyaltyApplyResult.CustomerNotFound => throw new NotFoundException("Customer not found."),
+            LoyaltyApplyResult.InsufficientPoints => throw new ValidationException("pointsToRedeem", "Không đủ điểm tích lũy."),
+            _ => points,
+        };
     }
 
-    public async Task EarnPointsForOrderAsync(string customerId, string orderId, decimal paidAmount, CancellationToken cancellationToken = default)
+    public async Task<bool> EarnPointsForOrderAsync(string customerId, string orderId, decimal paidAmount, CancellationToken cancellationToken = default)
     {
-        if (await loyaltyRepository.GetEarnByOrderIdAsync(orderId, cancellationToken) is not null)
-            return;
-
         var points = CalculateEarnPoints(paidAmount);
-        if (points <= 0) return;
+        if (points <= 0) return false;
+
+        // Entries written before ids became predictable are only found by this query.
+        if (await loyaltyRepository.GetEarnByOrderIdAsync(orderId, cancellationToken) is not null)
+            return false;
 
         var customer = await ResolveCustomerAsync(customerId, cancellationToken);
-        if (customer is null) return;
+        if (customer is null) return false;
 
-        customer.LoyaltyPoints += points;
-        customer.TotalSpent += paidAmount;
-        await customerRepository.UpdateAsync(customer, cancellationToken);
-
-        await loyaltyRepository.CreateAsync(new LoyaltyTransaction
+        return await loyaltyRepository.ApplyAsync(new LoyaltyTransaction
         {
+            // One id per order: confirming twice at the same moment still counts once.
+            Id = $"earn-{orderId}",
             CustomerId = customer.Id,
             OrderId = orderId,
             Type = LoyaltyTransactionType.Earn,
             Points = points,
             Description = $"Tích {points} điểm từ đơn đã thanh toán",
-        }, cancellationToken);
+        }, paidAmount, cancellationToken: cancellationToken) == LoyaltyApplyResult.Applied;
     }
 
     public async Task RefundRedeemedPointsAsync(string customerId, int points, string orderId, CancellationToken cancellationToken = default)
     {
         if (points <= 0) return;
 
-        var customer = await customerRepository.GetByIdAsync(customerId, cancellationToken)
-            ?? throw new NotFoundException("Customer not found.");
-
-        customer.LoyaltyPoints += points;
-        await customerRepository.UpdateAsync(customer, cancellationToken);
-
-        await loyaltyRepository.CreateAsync(new LoyaltyTransaction
+        // A deleted customer has nothing to refund; the order must still be cancellable.
+        await loyaltyRepository.ApplyAsync(new LoyaltyTransaction
         {
             CustomerId = customerId,
             OrderId = orderId,
             Type = LoyaltyTransactionType.Adjust,
             Points = points,
             Description = $"Hoàn {points} điểm — đơn {orderId} đã hủy",
-        }, cancellationToken);
+        }, cancellationToken: cancellationToken);
     }
 
     public async Task AdjustPointsAsync(string customerId, int points, string description, CancellationToken cancellationToken = default)
     {
-        var customer = await customerRepository.GetByIdAsync(customerId, cancellationToken)
-            ?? throw new NotFoundException("Customer not found.");
-
-        customer.LoyaltyPoints = Math.Max(0, customer.LoyaltyPoints + points);
-        await customerRepository.UpdateAsync(customer, cancellationToken);
-
-        await loyaltyRepository.CreateAsync(new LoyaltyTransaction
+        var result = await loyaltyRepository.ApplyAsync(new LoyaltyTransaction
         {
             CustomerId = customerId,
             Type = LoyaltyTransactionType.Adjust,
             Points = points,
             Description = description,
-        }, cancellationToken);
+        }, floorAtZero: true, cancellationToken: cancellationToken);
+
+        if (result == LoyaltyApplyResult.CustomerNotFound)
+            throw new NotFoundException("Customer not found.");
     }
 
     public int CalculateRedeemDiscount(int points) =>
@@ -182,18 +168,11 @@ public sealed class LoyaltyService(
 
     private async Task<IReadOnlyList<Order>> GetPaidOrdersForCustomerAsync(Customer customer, CancellationToken cancellationToken)
     {
-        var byCustomerId = await orderRepository.GetAllAsync(OrderStatus.Paid, customerId: customer.Id, cancellationToken: cancellationToken);
-        var byPhone = await orderRepository.GetAllAsync(OrderStatus.Paid, phone: customer.Phone, cancellationToken: cancellationToken);
-        var normalizedPhone = PhoneNormalizer.Normalize(customer.Phone);
+        var orders = await orderRepository.GetAllAsync(OrderStatus.Paid, customerId: customer.Id, cancellationToken: cancellationToken);
+        if (string.IsNullOrWhiteSpace(customer.FirebaseUid) || customer.FirebaseUid == customer.Id)
+            return orders;
 
-        return byCustomerId
-            .Concat(byPhone.Where(o =>
-                string.IsNullOrWhiteSpace(o.CustomerId)
-                || o.CustomerId == customer.Id
-                || o.CustomerId == customer.FirebaseUid
-                || PhoneNormalizer.Normalize(o.CustomerPhone) == normalizedPhone))
-            .GroupBy(o => o.Id)
-            .Select(g => g.First())
-            .ToList();
+        var byUid = await orderRepository.GetAllAsync(OrderStatus.Paid, customerId: customer.FirebaseUid, cancellationToken: cancellationToken);
+        return orders.Concat(byUid).ToList();
     }
 }

@@ -17,4 +17,10 @@ public interface IOrderRepository
         CancellationToken cancellationToken = default);
     Task<Order> CreateAsync(Order order, CancellationToken cancellationToken = default);
     Task<Order> UpdateAsync(Order order, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Atomically re-reads the order and applies <paramref name="change"/>. Null when the order is missing or
+    /// <paramref name="change"/> returns false. The delegate may run more than once and must only touch the order.
+    /// </summary>
+    Task<Order?> TryUpdateAsync(string id, Func<Order, bool> change, CancellationToken cancellationToken = default);
 }

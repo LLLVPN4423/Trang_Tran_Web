@@ -23,7 +23,8 @@ public class OrdersController(
     {
         var enriched = request with
         {
-            CustomerId = currentUser.IsAuthenticated ? currentUser.UserId : request.CustomerId,
+            // Never trust a customer id from the body: guests could spend someone else's points.
+            CustomerId = currentUser.IsAuthenticated ? currentUser.UserId : null,
         };
 
         var order = await orderService.CreateOrderAsync(enriched, ct);

@@ -20,7 +20,8 @@ public interface IOrderService
     Task<OrderResponse> MarkDeliveredAsync(string id, CancellationToken cancellationToken = default);
     Task<OrderResponse> ConfirmReceivedAsync(string id, string? accessToken, CancellationToken cancellationToken = default);
     Task<OrderResponse> SubmitDisputeAsync(string id, SubmitDisputeRequest request, string? accessToken, CancellationToken cancellationToken = default);
-    Task<int> LinkGuestOrdersAsync(string customerId, string phone, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<OrderResponse>> ListGuestOrdersAsync(string phone, CancellationToken cancellationToken = default);
+    Task<int> LinkGuestOrdersAsync(string customerId, IEnumerable<string> orderIds, CancellationToken cancellationToken = default);
     Task<OrderResponse> CreateServiceInvoiceAsync(
         CreateServiceInvoiceRequest request,
         string? createdByAdminUid = null,

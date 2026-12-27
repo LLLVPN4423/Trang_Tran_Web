@@ -7,6 +7,19 @@ namespace TrangTranHair.Infrastructure.Persistence.Firestore;
 
 public sealed class FirestorePromotionRepository(FirestoreDb db) : IPromotionRepository
 {
+    private static readonly SetOptions EditableFields = SetOptions.MergeFields(
+        nameof(PromotionDocument.Code),
+        nameof(PromotionDocument.Name),
+        nameof(PromotionDocument.Description),
+        nameof(PromotionDocument.Type),
+        nameof(PromotionDocument.Value),
+        nameof(PromotionDocument.MinOrderAmount),
+        nameof(PromotionDocument.MaxUses),
+        nameof(PromotionDocument.ExpiresAt),
+        nameof(PromotionDocument.IsActive),
+        nameof(PromotionDocument.CreatedAt),
+        nameof(PromotionDocument.UpdatedAt));
+
     private CollectionReference Collection => db.Collection("promotions");
 
     public async Task<Promotion?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
@@ -46,9 +59,24 @@ public sealed class FirestorePromotionRepository(FirestoreDb db) : IPromotionRep
     public async Task<Promotion> UpdateAsync(Promotion promotion, CancellationToken cancellationToken = default)
     {
         promotion.UpdatedAt = DateTime.UtcNow;
-        await Collection.Document(promotion.Id).SetAsync(MapTo(promotion), cancellationToken: cancellationToken);
+        await db.SetFieldsAsync(Collection.Document(promotion.Id), MapTo(promotion), EditableFields, cancellationToken);
         return promotion;
     }
+
+    public Task<bool> TryAdjustUsageAsync(string id, int delta, bool enforceLimit, CancellationToken cancellationToken = default) =>
+        db.RunTransactionAsync(async transaction =>
+        {
+            var reference = Collection.Document(id);
+            var snapshot = await transaction.GetSnapshotAsync(reference, cancellationToken);
+            if (!snapshot.Exists) return false;
+
+            var promotion = snapshot.ConvertTo<PromotionDocument>();
+            var used = Math.Max(0, promotion.UsedCount + delta);
+            if (enforceLimit && delta > 0 && promotion.MaxUses is not null && used > promotion.MaxUses) return false;
+
+            transaction.Update(reference, nameof(PromotionDocument.UsedCount), used);
+            return true;
+        }, FirestoreTransactions.Options, cancellationToken);
 
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) =>
         Collection.Document(id).DeleteAsync(cancellationToken: cancellationToken);

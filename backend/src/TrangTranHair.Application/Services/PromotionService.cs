@@ -76,7 +76,7 @@ public sealed class PromotionService(IPromotionRepository promotionRepository) :
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) =>
         promotionRepository.DeleteAsync(id, cancellationToken);
 
-    public async Task<ValidatePromotionResponse> ValidateAsync(string code, decimal subtotalAmount, CancellationToken cancellationToken = default)
+    public async Task<ValidatePromotionResponse> ValidateAsync(string code, decimal subtotalAmount, CancellationToken cancellationToken = default, bool alreadyCounted = false)
     {
         if (string.IsNullOrWhiteSpace(code))
             return new ValidatePromotionResponse(false, "Mã khuyến mãi trống.", 0, null, null);
@@ -88,7 +88,7 @@ public sealed class PromotionService(IPromotionRepository promotionRepository) :
         if (promotion.ExpiresAt is not null && promotion.ExpiresAt < DateTime.UtcNow)
             return new ValidatePromotionResponse(false, "Mã khuyến mãi đã hết hạn.", 0, null, null);
 
-        if (promotion.MaxUses is not null && promotion.UsedCount >= promotion.MaxUses)
+        if (promotion.MaxUses is not null && promotion.UsedCount - (alreadyCounted ? 1 : 0) >= promotion.MaxUses)
             return new ValidatePromotionResponse(false, "Mã khuyến mãi đã hết lượt sử dụng.", 0, null, null);
 
         if (subtotalAmount < promotion.MinOrderAmount)
@@ -108,13 +108,20 @@ public sealed class PromotionService(IPromotionRepository promotionRepository) :
         return new ValidatePromotionResponse(true, null, discount, promotion.Id, promotion.Name);
     }
 
-    public async Task ApplyUsageAsync(string promotionId, CancellationToken cancellationToken = default)
+    public async Task ApplyUsageAsync(string code, bool enforceLimit = true, CancellationToken cancellationToken = default)
     {
-        var promotion = await promotionRepository.GetByIdAsync(promotionId, cancellationToken);
+        var promotion = await promotionRepository.GetByCodeAsync(code.Trim().ToUpperInvariant(), cancellationToken);
         if (promotion is null) return;
 
-        promotion.UsedCount++;
-        await promotionRepository.UpdateAsync(promotion, cancellationToken);
+        if (!await promotionRepository.TryAdjustUsageAsync(promotion.Id, 1, enforceLimit, cancellationToken) && enforceLimit)
+            throw new ValidationException("promoCode", "Mã khuyến mãi đã hết lượt sử dụng.");
+    }
+
+    public async Task ReleaseUsageAsync(string code, CancellationToken cancellationToken = default)
+    {
+        var promotion = await promotionRepository.GetByCodeAsync(code.Trim().ToUpperInvariant(), cancellationToken);
+        if (promotion is not null)
+            await promotionRepository.TryAdjustUsageAsync(promotion.Id, -1, enforceLimit: false, cancellationToken);
     }
 
     private static void ValidateRequest(string code, decimal value, PromotionType type)

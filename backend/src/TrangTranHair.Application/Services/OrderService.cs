@@ -20,8 +20,10 @@ public sealed partial class OrderService(
     public const int StockReservationMinutes = 15;
     public const int CodStockReservationMinutes = 48 * 60;
 
-    public static int GetReservationMinutes(PaymentMethod paymentMethod) =>
-        paymentMethod == PaymentMethod.COD ? CodStockReservationMinutes : StockReservationMinutes;
+    public static int GetReservationMinutes(Order order) =>
+        order.Kind == OrderKind.ServiceInvoice ? (int)ServiceInvoicePendingExpiry.TotalMinutes
+        : order.PaymentMethod == PaymentMethod.COD ? CodStockReservationMinutes
+        : StockReservationMinutes;
 
     public async Task<OrderResponse> CreateOrderAsync(CreateOrderRequest request, CancellationToken cancellationToken = default)
     {
@@ -56,9 +58,6 @@ public sealed partial class OrderService(
 
             discount = promo.DiscountAmount;
             promotionCode = request.PromoCode.Trim().ToUpperInvariant();
-
-            if (promo.PromotionId is not null)
-                await promotionService.ApplyUsageAsync(promo.PromotionId, cancellationToken);
         }
 
         var subtotalAfterPromo = Math.Max(0, subtotal - discount);
@@ -127,25 +126,55 @@ public sealed partial class OrderService(
             AccessToken = AccessTokenGenerator.Create(),
         };
 
-        await ReserveStockForOrderAsync(order, cancellationToken);
-        order.StockReserved = true;
-        order.StockReservedAt = DateTime.UtcNow;
+        return MapToResponse(await PlaceOrderAsync(order, reserveStock: true, cancellationToken));
+    }
 
-        Order saved;
+    /// <summary>Counts the promo code, takes points and stock, then saves. Everything taken is returned if a later step fails.</summary>
+    private Task<Order> PlaceOrderAsync(Order order, bool reserveStock, CancellationToken cancellationToken) =>
+        WithUndoAsync(async undo =>
+        {
+            order.Id = Guid.NewGuid().ToString();
+
+            if (order.PromotionCode is { } code)
+            {
+                await promotionService.ApplyUsageAsync(code, cancellationToken: cancellationToken);
+                undo.Push(() => promotionService.ReleaseUsageAsync(code));
+            }
+
+            await RedeemOrderPointsAsync(order, undo, cancellationToken);
+
+            if (reserveStock)
+            {
+                await ReserveStockForOrderAsync(order, cancellationToken);
+                undo.Push(() => ReleaseStockForOrderAsync(order, CancellationToken.None));
+                order.StockReserved = true;
+                order.StockReservedAt = DateTime.UtcNow;
+            }
+
+            return await orderRepository.CreateAsync(order, cancellationToken);
+        });
+
+    private async Task RedeemOrderPointsAsync(Order order, Stack<Func<Task>> undo, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(order.CustomerId) || order.PointsRedeemed <= 0) return;
+
+        var (customerId, points, orderId) = (order.CustomerId, order.PointsRedeemed, order.Id);
+        await loyaltyService.RedeemPointsAsync(customerId, points, orderId, cancellationToken);
+        undo.Push(() => loyaltyService.RefundRedeemedPointsAsync(customerId, points, orderId));
+    }
+
+    private static async Task<T> WithUndoAsync<T>(Func<Stack<Func<Task>>, Task<T>> work)
+    {
+        var undo = new Stack<Func<Task>>();
         try
         {
-            saved = await orderRepository.CreateAsync(order, cancellationToken);
+            return await work(undo);
         }
         catch
         {
-            await ReleaseStockForOrderAsync(order, cancellationToken);
+            while (undo.TryPop(out var step)) await step();
             throw;
         }
-
-        if (!string.IsNullOrWhiteSpace(request.CustomerId) && pointsRedeemed > 0)
-            await loyaltyService.RedeemPointsAsync(request.CustomerId, pointsRedeemed, saved.Id, cancellationToken);
-
-        return MapToResponse(saved);
     }
 
     public async Task<OrderResponse> GetOrderAsync(string id, CancellationToken cancellationToken = default)
@@ -181,35 +210,41 @@ public sealed partial class OrderService(
         if (status == OrderStatus.Paid)
             return await ConfirmPaymentAsync(id, null, cancellationToken);
 
-        if (status == OrderStatus.Cancelled && order.Status == OrderStatus.Pending)
+        // Reopening a closed order would take stock twice and leave points out of step.
+        var cancelled = status == OrderStatus.Cancelled ? await TryCancelPendingAsync(id, cancellationToken) : null;
+        return cancelled is not null
+            ? MapToResponse(cancelled)
+            : throw new ValidationException("status", "Đơn đã thanh toán hoặc đã hủy, không đổi trạng thái được nữa.");
+    }
+
+    /// <summary>
+    /// Cancels a pending order and returns its stock, points and promo use. The status changes first and atomically,
+    /// so two requests cancelling the same order cannot both return them.
+    /// </summary>
+    private async Task<Order?> TryCancelPendingAsync(string id, CancellationToken cancellationToken)
+    {
+        var heldStock = false;
+        var order = await orderRepository.TryUpdateAsync(id, o =>
         {
-            if (order.StockReserved)
-            {
-                await ReleaseStockForOrderAsync(order, cancellationToken);
-                order.StockReserved = false;
-                order.StockReservedAt = null;
-            }
+            if (o.Status != OrderStatus.Pending) return false;
 
-            order.Status = OrderStatus.Cancelled;
-            order.UpdatedAt = DateTime.UtcNow;
+            heldStock = o.StockReserved;
+            o.StockReserved = false;
+            o.StockReservedAt = null;
+            o.Status = OrderStatus.Cancelled;
+            return true;
+        }, cancellationToken);
+        if (order is null) return null;
 
-            if (!string.IsNullOrWhiteSpace(order.CustomerId) && order.PointsRedeemed > 0)
-            {
-                await loyaltyService.RefundRedeemedPointsAsync(
-                    order.CustomerId,
-                    order.PointsRedeemed,
-                    order.Id,
-                    cancellationToken);
-            }
+        // The order is closed now: finish even if the caller disconnects.
+        if (heldStock)
+            await ReleaseStockForOrderAsync(order, CancellationToken.None);
+        if (!string.IsNullOrWhiteSpace(order.CustomerId) && order.PointsRedeemed > 0)
+            await loyaltyService.RefundRedeemedPointsAsync(order.CustomerId, order.PointsRedeemed, order.Id, CancellationToken.None);
+        if (!string.IsNullOrWhiteSpace(order.PromotionCode))
+            await promotionService.ReleaseUsageAsync(order.PromotionCode, CancellationToken.None);
 
-            var cancelled = await orderRepository.UpdateAsync(order, cancellationToken);
-            return MapToResponse(cancelled);
-        }
-
-        order.Status = status;
-        order.UpdatedAt = DateTime.UtcNow;
-        var updated = await orderRepository.UpdateAsync(order, cancellationToken);
-        return MapToResponse(updated);
+        return order;
     }
 
     public async Task<OrderResponse> ConfirmPaymentAsync(
@@ -223,51 +258,67 @@ public sealed partial class OrderService(
         if (order.Status == OrderStatus.Paid)
             return MapToResponse(order);
 
-        if (order.Status != OrderStatus.Pending)
-            throw new ValidationException("status", "Only pending orders can be marked as paid.");
+        // Transfers are checked by hand, often after the hold expired and the order was cancelled automatically.
+        // The money has arrived, so staff can still confirm it as long as stock and points are available.
+        var expected = order.Status;
+        var reopening = expected == OrderStatus.Cancelled;
+        if (reopening && order.PaymentMethod != PaymentMethod.BankTransfer)
+            throw new ValidationException("status", "Đơn đã hủy, không xác nhận thanh toán được nữa.");
 
-        await ReleaseExpiredPendingReservationsAsync(cancellationToken);
-
-        order = await orderRepository.GetByIdAsync(id, cancellationToken)
-            ?? throw new NotFoundException($"Order '{id}' not found.");
-
-        if (order.Status != OrderStatus.Pending)
-            throw new ValidationException("status", "Only pending orders can be marked as paid.");
-
-        order.Status = OrderStatus.Paid;
-        order.PaidAt = DateTime.UtcNow;
-        order.UpdatedAt = DateTime.UtcNow;
-
-        if (!string.IsNullOrWhiteSpace(sePayTransactionId))
-            order.SePayTransactionId = sePayTransactionId;
-
-        if (order.FulfillmentMethod == FulfillmentMethod.Delivery
-            && order.FulfillmentStatus == FulfillmentStatus.None)
+        var paid = await WithUndoAsync(async undo =>
         {
-            order.FulfillmentStatus = FulfillmentStatus.Approved;
-            order.ApprovedAt = DateTime.UtcNow;
+            if (reopening)
+                await RedeemOrderPointsAsync(order, undo, cancellationToken);
+
+            if (!order.StockReserved)
+            {
+                await DeductStockForOrderAsync(order, cancellationToken);
+                undo.Push(() => ReleaseStockForOrderAsync(order, CancellationToken.None));
+            }
+
+            var updated = await orderRepository.TryUpdateAsync(id, o =>
+            {
+                if (o.Status != expected) return false;
+
+                o.Status = OrderStatus.Paid;
+                o.PaidAt = DateTime.UtcNow;
+                o.StockReserved = false;
+                o.StockReservedAt = null;
+
+                if (!string.IsNullOrWhiteSpace(sePayTransactionId))
+                    o.SePayTransactionId = sePayTransactionId;
+
+                if (o.FulfillmentMethod == FulfillmentMethod.Delivery && o.FulfillmentStatus == FulfillmentStatus.None)
+                {
+                    o.FulfillmentStatus = FulfillmentStatus.Approved;
+                    o.ApprovedAt = DateTime.UtcNow;
+                }
+                return true;
+            }, cancellationToken);
+
+            if (updated is null)
+                while (undo.TryPop(out var step)) await step();
+            return updated;
+        });
+
+        if (paid is null)
+        {
+            // Someone else changed the order in the meantime.
+            var latest = await orderRepository.GetByIdAsync(id, cancellationToken);
+            return latest?.Status == OrderStatus.Paid
+                ? MapToResponse(latest)
+                : throw new ValidationException("status", "Đơn vừa được thay đổi, vui lòng tải lại.");
         }
 
-        if (!order.StockReserved)
-            await DeductStockForOrderAsync(order, cancellationToken);
-        else
-            order.StockReserved = false;
+        if (reopening && !string.IsNullOrWhiteSpace(paid.PromotionCode))
+            await promotionService.ApplyUsageAsync(paid.PromotionCode, enforceLimit: false, cancellationToken);
 
-        order.StockReservedAt = null;
-        await orderRepository.UpdateAsync(order, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(paid.CustomerId))
+            await loyaltyService.EarnPointsForOrderAsync(paid.CustomerId, paid.Id, paid.TotalAmount, cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(order.CustomerId))
-        {
-            await loyaltyService.EarnPointsForOrderAsync(
-                order.CustomerId,
-                order.Id,
-                order.TotalAmount,
-                cancellationToken);
-        }
+        await CompleteLinkedAppointmentIfNeededAsync(paid, cancellationToken);
 
-        await CompleteLinkedAppointmentIfNeededAsync(order, cancellationToken);
-
-        return MapToResponse(order);
+        return MapToResponse(paid);
     }
 
     public async Task<OrderResponse> ApproveFulfillmentAsync(string id, CancellationToken cancellationToken = default)
@@ -403,40 +454,60 @@ public sealed partial class OrderService(
         return MapToResponse(updated);
     }
 
-    public async Task<int> LinkGuestOrdersAsync(string customerId, string phone, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<OrderResponse>> ListGuestOrdersAsync(string phone, CancellationToken cancellationToken = default)
     {
         var normalized = PhoneNormalizer.Normalize(phone);
-        if (string.IsNullOrEmpty(normalized)) return 0;
+        if (string.IsNullOrEmpty(normalized)) return [];
 
-        var candidates = await orderRepository.GetAllAsync(phone: phone, cancellationToken: cancellationToken);
+        var orders = await orderRepository.GetAllAsync(cancellationToken: cancellationToken);
+        return orders
+            .Where(o => string.IsNullOrWhiteSpace(o.CustomerId)
+                && o.Status != OrderStatus.Cancelled
+                && PhoneNormalizer.Normalize(o.CustomerPhone) == normalized)
+            .Select(MapToResponse)
+            .ToList();
+    }
+
+    public async Task<int> LinkGuestOrdersAsync(string customerId, IEnumerable<string> orderIds, CancellationToken cancellationToken = default)
+    {
         var linked = 0;
-
-        foreach (var order in candidates.Where(o => string.IsNullOrWhiteSpace(o.CustomerId)))
+        foreach (var orderId in orderIds)
         {
-            if (PhoneNormalizer.Normalize(order.CustomerPhone) != normalized)
-                continue;
-
-            order.CustomerId = customerId;
-            await orderRepository.UpdateAsync(order, cancellationToken);
-            linked++;
+            var order = await orderRepository.TryUpdateAsync(orderId, o =>
+            {
+                if (!string.IsNullOrWhiteSpace(o.CustomerId)) return false;
+                o.CustomerId = customerId;
+                return true;
+            }, cancellationToken);
+            if (order is not null) linked++;
         }
 
         return linked;
     }
 
-    private async Task ReserveStockForOrderAsync(Order order, CancellationToken cancellationToken)
+    private Task ReserveStockForOrderAsync(Order order, CancellationToken cancellationToken) =>
+        TakeStockAsync(order, skipMissingProducts: false, cancellationToken);
+
+    private async Task TakeStockAsync(Order order, bool skipMissingProducts, CancellationToken cancellationToken)
     {
+        var taken = new List<OrderItem>();
         foreach (var item in order.Items.Where(i => i.ItemType == OrderItemType.Product))
         {
-            var product = await productRepository.GetByIdAsync(item.ItemId, cancellationToken)
-                ?? throw new NotFoundException($"Product '{item.ItemId}' not found.");
+            if (await productRepository.TryAdjustStockAsync(item.ItemId, -item.Quantity, cancellationToken))
+            {
+                taken.Add(item);
+                continue;
+            }
 
-            if (product.Stock < item.Quantity)
-                throw new ValidationException("stock", $"Không đủ tồn kho cho '{product.Name}'.");
+            var product = await productRepository.GetByIdAsync(item.ItemId, cancellationToken);
+            if (product is null && skipMissingProducts) continue;
 
-            product.Stock -= item.Quantity;
-            product.UpdatedAt = DateTime.UtcNow;
-            await productRepository.UpdateAsync(product, cancellationToken);
+            foreach (var done in taken)
+                await productRepository.TryAdjustStockAsync(done.ItemId, done.Quantity, cancellationToken);
+
+            if (product is null)
+                throw new NotFoundException($"Product '{item.ItemId}' not found.");
+            throw new ValidationException("stock", $"Không đủ tồn kho cho '{product.Name}'.");
         }
     }
 
@@ -444,12 +515,7 @@ public sealed partial class OrderService(
     {
         foreach (var item in order.Items.Where(i => i.ItemType == OrderItemType.Product))
         {
-            var product = await productRepository.GetByIdAsync(item.ItemId, cancellationToken);
-            if (product is null) continue;
-
-            product.Stock += item.Quantity;
-            product.UpdatedAt = DateTime.UtcNow;
-            await productRepository.UpdateAsync(product, cancellationToken);
+            await productRepository.TryAdjustStockAsync(item.ItemId, item.Quantity, cancellationToken);
         }
     }
 
@@ -461,26 +527,11 @@ public sealed partial class OrderService(
         foreach (var order in pending.Where(o => o.StockReserved))
         {
             var reservedAt = order.StockReservedAt ?? order.CreatedAt;
-            var expiresAt = reservedAt.AddMinutes(GetReservationMinutes(order.PaymentMethod));
+            var expiresAt = reservedAt.AddMinutes(GetReservationMinutes(order));
             if (expiresAt >= now)
                 continue;
 
-            await ReleaseStockForOrderAsync(order, cancellationToken);
-            order.StockReserved = false;
-            order.StockReservedAt = null;
-
-            if (!string.IsNullOrWhiteSpace(order.CustomerId) && order.PointsRedeemed > 0)
-            {
-                await loyaltyService.RefundRedeemedPointsAsync(
-                    order.CustomerId,
-                    order.PointsRedeemed,
-                    order.Id,
-                    cancellationToken);
-            }
-
-            order.Status = OrderStatus.Cancelled;
-            order.UpdatedAt = DateTime.UtcNow;
-            await orderRepository.UpdateAsync(order, cancellationToken);
+            await TryCancelPendingAsync(order.Id, cancellationToken);
         }
 
         foreach (var order in pending.Where(o =>
@@ -491,36 +542,12 @@ public sealed partial class OrderService(
             if (order.CreatedAt.Add(OrderService.ServiceInvoicePendingExpiry) >= now)
                 continue;
 
-            if (!string.IsNullOrWhiteSpace(order.CustomerId) && order.PointsRedeemed > 0)
-            {
-                await loyaltyService.RefundRedeemedPointsAsync(
-                    order.CustomerId,
-                    order.PointsRedeemed,
-                    order.Id,
-                    cancellationToken);
-            }
-
-            order.Status = OrderStatus.Cancelled;
-            order.UpdatedAt = DateTime.UtcNow;
-            await orderRepository.UpdateAsync(order, cancellationToken);
+            await TryCancelPendingAsync(order.Id, cancellationToken);
         }
     }
 
-    private async Task DeductStockForOrderAsync(Order order, CancellationToken cancellationToken)
-    {
-        foreach (var item in order.Items.Where(i => i.ItemType == OrderItemType.Product))
-        {
-            var product = await productRepository.GetByIdAsync(item.ItemId, cancellationToken);
-            if (product is null) continue;
-
-            if (product.Stock < item.Quantity)
-                throw new ValidationException("stock", $"Không đủ tồn kho cho '{product.Name}'.");
-
-            product.Stock -= item.Quantity;
-            product.UpdatedAt = DateTime.UtcNow;
-            await productRepository.UpdateAsync(product, cancellationToken);
-        }
-    }
+    private Task DeductStockForOrderAsync(Order order, CancellationToken cancellationToken) =>
+        TakeStockAsync(order, skipMissingProducts: true, cancellationToken);
 
     private static void ValidateRequest(CreateOrderRequest request)
     {

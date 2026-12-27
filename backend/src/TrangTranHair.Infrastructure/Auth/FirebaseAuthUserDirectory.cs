@@ -56,6 +56,18 @@ public sealed class FirebaseAuthUserDirectory(IAdminRoleAllowlist roleAllowlist)
         }
     }
 
+    public async Task<AuthUserInfo?> GetByUidAsync(string uid, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return Map(await Auth.GetUserAsync(uid, cancellationToken));
+        }
+        catch (FirebaseAuthException ex) when (ex.AuthErrorCode == AuthErrorCode.UserNotFound)
+        {
+            return null;
+        }
+    }
+
     public async Task<AuthUserInfo> CreateUserAsync(string email, string displayName, CancellationToken cancellationToken = default)
     {
         try

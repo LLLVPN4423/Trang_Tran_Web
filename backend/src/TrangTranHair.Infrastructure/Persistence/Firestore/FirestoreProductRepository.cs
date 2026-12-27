@@ -43,6 +43,24 @@ public sealed class FirestoreProductRepository(FirestoreDb db) : IProductReposit
     public Task DeleteAsync(string id, CancellationToken cancellationToken = default) =>
         Collection.Document(id).DeleteAsync(cancellationToken: cancellationToken);
 
+    public Task<bool> TryAdjustStockAsync(string id, int delta, CancellationToken cancellationToken = default) =>
+        db.RunTransactionAsync(async transaction =>
+        {
+            var reference = Collection.Document(id);
+            var snapshot = await transaction.GetSnapshotAsync(reference, cancellationToken);
+            if (!snapshot.Exists) return false;
+
+            var stock = snapshot.ConvertTo<ProductDocument>().Stock + delta;
+            if (delta < 0 && stock < 0) return false;
+
+            transaction.Update(reference, new Dictionary<string, object>
+            {
+                [nameof(ProductDocument.Stock)] = stock,
+                [nameof(ProductDocument.UpdatedAt)] = FirestoreMapper.ToTimestamp(DateTime.UtcNow),
+            });
+            return true;
+        }, FirestoreTransactions.Options, cancellationToken);
+
     private static Product MapFromDocument(string documentId, ProductDocument doc) =>
         new()
         {

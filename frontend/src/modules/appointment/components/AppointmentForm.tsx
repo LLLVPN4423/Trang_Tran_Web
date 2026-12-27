@@ -1,29 +1,25 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { createAppointment } from '@/shared/api/endpoints'
 import { useAuth } from '@/shared/auth/AuthProvider'
 import { FormLegalNotice } from '@/shared/components/FormLegalNotice'
 import { buildAppointmentPayload } from '@/shared/lib/servicePricing'
 import { useServiceCartStore } from '@/shared/store/serviceCartStore'
 
-export function AppointmentForm() {
+export function AppointmentForm({ onSent }: { onSent: () => void }) {
   const { user, customerProfile } = useAuth()
   const items = useServiceCartStore((s) => s.items)
   const clearCart = useServiceCartStore((s) => s.clearCart)
   const [submitting, setSubmitting] = useState(false)
-  const [success, setSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (items.length === 0) return
 
-    const formEl = e.currentTarget
     setSubmitting(true)
     setError(null)
-    setSuccess(false)
 
-    const form = new FormData(formEl)
+    const form = new FormData(e.currentTarget)
     const name = String(form.get('name') ?? '').trim()
     const phone = String(form.get('phone') ?? '').trim()
     const preferredAt = String(form.get('preferredAt') ?? '').trim()
@@ -48,33 +44,13 @@ export function AppointmentForm() {
         ...payload,
         notes: payload.notes || null,
       })
+      onSent()
       clearCart()
-      setSuccess(true)
-      formEl.reset()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không gửi được yêu cầu')
     } finally {
       setSubmitting(false)
     }
-  }
-
-  if (success) {
-    return (
-      <div className="rounded-sm border border-success/30 bg-success/10 px-6 py-8">
-        <p className="font-serif text-2xl text-success">Đã gửi yêu cầu đặt lịch</p>
-        <p className="mt-3 text-sm leading-relaxed text-success/90">
-          Salon sẽ liên hệ xác nhận lịch trong vòng 24 giờ. Cảm ơn bạn!
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/catalog" className="btn-editorial px-5 py-2.5">
-            Xem thêm dịch vụ
-          </Link>
-          <Link to="/" className="text-sm text-ink-subtle hover:text-gold-300">
-            Về trang chủ
-          </Link>
-        </div>
-      </div>
-    )
   }
 
   if (items.length === 0) return null

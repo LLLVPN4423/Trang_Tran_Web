@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ModuleErrorBoundary } from '@/shared/components/ModuleErrorBoundary'
 import { PageLayout } from '@/shared/components/PageLayout'
@@ -15,6 +16,8 @@ export function AppointmentPage() {
 
 function AppointmentContent() {
   const itemCount = useServiceCartStore((s) => s.items.length)
+  // Lives here, not in the form: sending empties the cart, which unmounts the form.
+  const [sent, setSent] = useState(false)
 
   return (
     <PageLayout>
@@ -30,10 +33,39 @@ function AppointmentContent() {
         </p>
 
         <div className="mt-10 space-y-12">
-          <ServiceCartSummary />
-          {itemCount > 0 && <AppointmentForm />}
+          {sent ? (
+            <AppointmentSent />
+          ) : (
+            <>
+              <ServiceCartSummary />
+              {itemCount > 0 && <AppointmentForm onSent={() => setSent(true)} />}
+            </>
+          )}
         </div>
       </div>
     </PageLayout>
+  )
+}
+
+function AppointmentSent() {
+  return (
+    <div
+      role="status"
+      ref={(el) => el?.scrollIntoView({ block: 'center' })}
+      className="rounded-sm border border-success/30 bg-success/10 px-6 py-8"
+    >
+      <p className="font-serif text-2xl text-success">Đã gửi yêu cầu đặt lịch</p>
+      <p className="mt-3 text-sm leading-relaxed text-success/90">
+        Salon sẽ liên hệ xác nhận lịch trong vòng 24 giờ. Cảm ơn bạn!
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link to="/catalog" className="btn-editorial px-5 py-2.5">
+          Xem thêm dịch vụ
+        </Link>
+        <Link to="/" className="text-sm text-ink-subtle hover:text-gold-300">
+          Về trang chủ
+        </Link>
+      </div>
+    </div>
   )
 }

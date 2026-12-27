@@ -1,6 +1,6 @@
 # Tiến độ & ngữ cảnh — Trang Tran Hair Web
 
-**Cập nhật:** 2026-12-27 (Admin kiểm tra thay đổi mỗi 15 giây; đóng webhook SePay, siết chống spam/CORS/header; test toàn diện và sửa lỗi điểm/kho/hóa đơn/quyền; nối đơn cũ do salon duyệt; nâng thư viện frontend — chưa deploy)  
+**Cập nhật:** 2026-12-27 (Admin kiểm tra thay đổi mỗi 15 giây; đóng webhook SePay, siết chống spam/CORS/header; test toàn diện và sửa lỗi điểm/kho/hóa đơn/quyền; nối đơn cũ do salon duyệt; nâng thư viện frontend — **đã deploy**)  
 **Rule:** mỗi lần thêm/xóa/sửa code → cập nhật file này (`.cursor/rules/update-tien-do.mdc`).  
 **Dùng file này** khi mở agent/chat mới — đọc trước transcript Cursor (nếu cần chi tiết).
 
@@ -26,7 +26,7 @@
 | Auto-deploy / TIEN_DO rules | `.cursor/rules/*` |
 | Liquid Glass UI | Khôi phục 2026-12-20 (đã commit `main`, không còn bị deploy đè) |
 | Khách hàng Firebase Auth ↔ Firestore | Đồng bộ 2 chiều khi mở admin Khách hàng; admin Thêm/Sửa/Xóa ghi cả 2 nơi |
-| Admin tự cập nhật | Đã code + test trên máy 2026-12-27; **chờ owner đăng nhập thử local rồi mới commit/deploy** |
+| Admin tự cập nhật | Đã deploy 2026-12-27; chờ owner thử bằng tài khoản admin thật |
 | Disk `D:\download\TrangTranHair_Web` | **Nhiều file nguồn lỗi đọc (NTFS 1392)** — làm việc & build từ `C:\Projects\Trang_Tran_Web` (clone GitHub sạch) |
 
 ---
@@ -44,7 +44,7 @@
 9. **`/assets/*` qua Function `frontend/functions/assets/[[path]].js`:** chunk thiếu → 404 `no-store` (trước đây SPA trả HTML 200 + immutable 1 năm → trình duyệt cache nhầm, admin kẹt "Phiên bản web vừa cập nhật"). Build ra `assets/v2/` để bỏ qua cache hỏng cũ.
 10. **Hosting (2026-12-27):** giữ Cloud Run + Firebase + Cloudflare; giảm lượt đọc Firestore để nằm trong mức miễn phí. Cloud Run đang để **min instances = 1** nên phần này vẫn tính tiền hằng tháng; đổi về 0 sẽ rẻ hơn nhưng lần mở đầu sau lúc vắng khách bị chậm — chờ owner quyết. Chưa chuyển Railway/Render. Chưa bật spend cap tự ngắt (sẽ dừng đặt lịch khi chạm mức).
 11. **Admin tự cập nhật:** `GET /api/admin/changes` (khoảng 5 lượt đọc) mỗi 15 giây, chỉ tải danh sách khi có thay đổi. API kiểm tra lỗi → tải lại mỗi 60 giây. Sửa thẳng trong Firebase Console → tối đa 30 phút hoặc bấm **Làm mới**. Đồng bộ Firebase Auth chỉ chạy khi mở trang Khách hàng (`/api/customers?sync=true`).
-12. **Webhook SePay đóng mặc định (2026-12-27):** trả 404 trừ khi `SePay__Enabled=true` **và** secret riêng từ 24 ký tự, không phải giá trị mẫu trong repo. Thanh toán vẫn là VietQR + nhân viên xác nhận tay. Giữ nguyên các biến `VITE_SEPAY_*` (thông tin tài khoản để tạo mã VietQR). **Không xóa** `SePay__WebhookSecret` trên Cloud Run trước khi deploy bản này: code cũ bỏ qua kiểm tra chữ ký khi secret rỗng.
+12. **Webhook SePay đóng mặc định (2026-12-27):** trả 404 trừ khi `SePay__Enabled=true` **và** secret riêng từ 24 ký tự, không phải giá trị mẫu trong repo. Thanh toán vẫn là VietQR + nhân viên xác nhận tay. Giữ nguyên các biến `VITE_SEPAY_*` (thông tin tài khoản để tạo mã VietQR). Bản này đã chạy trên production, webhook trả 404. Nếu phải quay về bản trước 2026-12-27 thì giữ `SePay__WebhookSecret`: code cũ bỏ qua kiểm tra chữ ký khi secret rỗng.
 13. **Giới hạn gửi yêu cầu** tính theo IP thật của từng khách (mục cuối `X-Forwarded-For` trên Cloud Run; IPv6 gộp theo /64). CORS chỉ nhận `trangtran-hair.pages.dev` và các bản preview của nó.
 14. **Nối đơn cũ theo SĐT do salon duyệt (2026-12-27):** đăng ký bằng một SĐT không còn tự nhận đơn vãng lai của số đó. Admin mở Khách hàng → **Nối đơn cũ**, gọi lại số để xác nhận rồi chọn đơn. Điểm chỉ tính trên đơn đã gắn với tài khoản. Không dùng OTP (tránh phí SMS).
 15. **Đơn chuyển khoản đã hủy vẫn nhận tiền được:** nhân viên bấm **Đã nhận tiền — mở lại đơn** nếu còn đủ hàng và điểm. Đơn đã thanh toán vẫn khóa; đơn COD đã hủy không mở lại được. Hóa đơn dịch vụ giữ hàng 72 giờ, đơn shop giữ 15 phút.
@@ -76,9 +76,9 @@
 - [x] **Salon Admin bằng Gmail 2026-12-20:** `/admin/tools` nhập email hoặc UID; danh sách hiện email; lỗi email chưa đăng ký trả 400 rõ ràng
 - [x] **Đồng bộ khách hàng 2026-12-20:** admin Khách hàng tự đối chiếu Firebase Auth (thêm/xóa/email); nút Thêm/Sửa (Admin) + Xóa (Platform) ghi cả Auth + Firestore; khách tự sửa hồ sơ → cập nhật Auth; trình duyệt tự đăng xuất khi tài khoản bị xóa/khóa. Sản phẩm/dịch vụ: chỉ Firestore, không cache — không lệch
 - [x] **Fix admin "Không tải được trang" 2026-12-20:** Đơn hàng / Hóa đơn DV / Lịch hẹn kẹt do cache HTML-as-JS sau 3 lần deploy liên tiếp — Function 404 cho asset thiếu + đổi thư mục build `assets/v2/`; smoke test kiểm tra thêm chunk thiếu → 404
-- [ ] **Giảm lượt đọc Firestore ở admin 2026-12-27:** backend 28/28 test, build FE qua, truy vấn mới chạy đúng trên Firestore thật; nhận biết lịch/đơn mới bằng **số lượng** (không phụ thuộc đồng hồ máy chủ); sửa script CI đỏ từ khi đổi `assets/v2`; smoke test mặc định chỉ đọc (`--write` mới tạo lịch/đơn thử); còn chờ owner thử đăng nhập admin local → commit → deploy Cloud Run + Pages → smoke test. Mốc trước khi sửa: khoảng 1.100 lượt đọc/24 giờ
-- [ ] **Siết bảo mật 2026-12-27 (chưa deploy):** đóng webhook SePay (secret production đang trùng giá trị mẫu công khai trong repo), giới hạn gửi theo từng khách, CORS hẹp lại, header bảo mật cho Pages, nâng `Microsoft.Bcl.Cryptography` 10.0.16 + `Microsoft.OpenApi` 2.13.1. Giả lập tấn công trên dữ liệu giả đều bị chặn, đặt lịch và xác nhận Paid bằng tay vẫn chạy
-- [ ] **Test toàn diện bằng thao tác thật 2026-12-27 (chưa deploy):** chạy trên Firebase giả lập, không đụng dữ liệu thật — bấm qua giao diện khách + Platform Admin + Salon Admin, 18 trang ở cỡ điện thoại. Đã sửa các lỗi có từ trước:
+- [x] **Giảm lượt đọc Firestore ở admin 2026-12-27:** backend 28/28 test, build FE qua, truy vấn mới chạy đúng trên Firestore thật; nhận biết lịch/đơn mới bằng **số lượng** (không phụ thuộc đồng hồ máy chủ); sửa script CI đỏ từ khi đổi `assets/v2`; smoke test mặc định chỉ đọc (`--write` mới tạo lịch/đơn thử). Mốc trước khi sửa: khoảng 1.100 lượt đọc/24 giờ
+- [x] **Siết bảo mật 2026-12-27 (đã deploy):** đóng webhook SePay (secret production đang trùng giá trị mẫu công khai trong repo), giới hạn gửi theo từng khách, CORS hẹp lại, header bảo mật cho Pages, nâng `Microsoft.Bcl.Cryptography` 10.0.16 + `Microsoft.OpenApi` 2.13.1. Giả lập tấn công trên dữ liệu giả đều bị chặn, đặt lịch và xác nhận Paid bằng tay vẫn chạy
+- [x] **Test toàn diện bằng thao tác thật 2026-12-27 (đã deploy):** chạy trên Firebase giả lập, không đụng dữ liệu thật — bấm qua giao diện khách + Platform Admin + Salon Admin, 18 trang ở cỡ điện thoại. Đã sửa các lỗi có từ trước:
   - khách vãng lai tiêu được điểm của khách khác;
   - sửa hóa đơn bị từ chối vẫn cộng thêm tồn kho/điểm;
   - mở lại đơn đã thanh toán trừ kho hai lần → đơn **Đã thanh toán không đổi trạng thái được nữa** (đơn đã hủy: xem quyết định 15);
@@ -87,12 +87,13 @@
   - Salon Admin đổi được email đăng nhập của chủ tiệm → chỉ Platform Admin sửa tài khoản admin; phải thu hồi quyền trước khi xóa;
   - trang Hóa đơn DV hiện "Đã thu 0 ₫" sai khi đang lọc, nút "Đã CK" không báo lỗi khi xác nhận hỏng;
   - nút Zalo ở thẻ sản phẩm bị lồng trong link.
-- [ ] **Sửa nốt các vấn đề còn lại 2026-12-27 (chưa deploy):** 52/52 test backend, 108/108 kiểm tra API trên Firebase giả lập, màn hình mới và đăng nhập email đã bấm thử với thư viện mới
+- [x] **Sửa nốt các vấn đề còn lại 2026-12-27 (đã deploy):** 52/52 test backend, 108/108 kiểm tra API trên Firebase giả lập, màn hình mới và đăng nhập email đã bấm thử với thư viện mới
   - nối đơn cũ theo SĐT phải qua salon duyệt; `+84…` và `0…` được coi là cùng một số;
   - điểm, tổng chi tiêu, lượt mã khuyến mãi và trạng thái đơn đổi bằng giao dịch Firestore, không lệch khi hai người thao tác cùng lúc;
   - đơn lỗi hoặc bị hủy trả lại đúng một lần kho, điểm và lượt mã khuyến mãi;
   - nhân viên xác nhận chuyển khoản sau 15 phút không còn làm đơn tự hủy;
   - `npm audit` frontend còn 0 cảnh báo (firebase 12.19, axios 1.23, react-router 7.18, vite 6.4; ghim `@grpc/grpc-js` để chưa phải lên Firebase 13).
+- [x] **Deploy + test trên production 2026-12-27** (`5dd143a`, `7f4adc9`): smoke test 38/38; đăng ký, đặt lịch, sửa hồ sơ, đăng nhập lại bằng khách thử trên web thật (tài khoản thử đã xóa khỏi Firebase Auth). Phát hiện và sửa: đặt lịch xong trang báo "Chưa chọn dịch vụ nào" thay vì "Đã gửi yêu cầu đặt lịch". Chưa thử trên production: thao tác admin, đăng nhập Google
 
 ---
 
@@ -106,7 +107,7 @@
 4. **Duyệt remediation** bảo mật theo `docs/audit/*` / backlog — tách khỏi Phase 1 legal.
 5. ~~Xác nhận SePay~~ — owner xác nhận 2026-12-27: dùng VietQR, không dùng SePay.
 6. Duyệt kế hoạch tổng `MASTER_READINESS_PLAN.md` nếu chưa.
-7. **Thử bản local rồi nhắn "ổn, deploy"** để commit + deploy toàn bộ đợt 2026-12-27. Sau deploy thử lại đăng nhập Google.
+7. **Thử trên production bằng tài khoản thật:** đăng nhập Google, mở các trang admin, hủy hai lịch thử ("TEST" và "TEST SAU DEPLOY").
 
 ### Vận hành / SEO
 
